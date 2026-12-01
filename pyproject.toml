@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "canary-explorer"
+version = "0.0.0"
+description = "Explore holographic data from the CANARY instrument"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+dependencies = ["numpy", "scipy"]
+
+[project.scripts]
+canary-explorer = "canary_explorer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
