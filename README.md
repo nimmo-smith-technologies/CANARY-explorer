@@ -13,9 +13,15 @@ from PyOPIA.
 
 ## Status
 
-Early development: the repository holds the project files only. There is nothing to install yet.
+Early development. The Explore tab works from a folder of runs; the Process tab is a placeholder until a released build of pyopia-web
+is available. Not packaged for installation yet.
 
-The plan is a local application started with `canary-explorer <folder>`, which opens the viewer in the browser.
+```
+python -m canary_explorer.cli <folder>     # from src/, with numpy and scipy installed
+```
+
+`canary-explorer <folder>` (a folder of runs, or one run) serves the viewer on 127.0.0.1 and opens it in the browser. The tests are
+`python -m unittest discover tests`; the comparison with PyOPIA needs `pip install .[test]`.
 
 ## Licence
 

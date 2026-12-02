@@ -14,17 +14,31 @@ instrument's Preview page. This repository carries a copy, kept in step by a one
 
 ## Status
 
-Not synced yet.
+Synced once, from CANARY commit `20125ef` (main), by `python tools/sync.py <CANARY checkout>`. The script refuses a source with
+uncommitted changes in the synced files, copies them, applies the differences below and prints the commit for the table.
 
-| Synced file (CANARY path under `src/canary/web/`) | Here | Source commit |
+| Synced file (CANARY path under `src/canary/web/`) | Here (under `src/canary_explorer/web/`) | Source commit |
 |---|---|---|
-| `static/preview.html`, `static/preview.js`, `static/common.js`, `static/style.css` | to be decided at the first sync | |
-| `preview.py`, `png.py` | to be decided at the first sync | |
+| `reconstruct.py` | `reconstruct.py` | `20125ef` |
+| `png.py` | `png.py` | `20125ef` |
+| `static/preview.js` | `static/preview.js` | `20125ef` |
+| `static/preview.css` | `static/preview.css` | `20125ef` |
+| `static/style.css` | `static/style.css` | `20125ef` |
+| `static/preview.html`, between the `viewer:begin` and `viewer:end` comments | `static/viewer.html` | `20125ef` |
+
+Not synced, and written here: `service.py` and `server.py` (the runs, frames and planes behind the API of the Preview page), `static/shell.css`, `static/shim.js`
+(the `$`, `brand` and `auxText` that `preview.js` takes from the instrument's `common.js`), `static/shell.html` (the page with the
+Explore and Process tabs), `cli.py` and `tools/sync.py`.
 
 ## Differences kept on purpose
 
-At the first sync, the instrument-only parts are removed: the live camera, background recording, image recording, auto save, the
-capture button and the laser confirmation. The list will be completed then.
+1. The SPDX licence line of each copy is `AGPL-3.0-or-later` (the source says `GPL-3.0-or-later`); see LICENSING.md.
+2. `static/viewer.html` holds only the markup between the `viewer:begin` and `viewer:end` comments of `static/preview.html`, without the
+   elements marked `data-instrument-only` (the live camera, background recording, image recording and auto save), and with the two SPDX
+   comment lines added at the top. The server inserts it into `static/shell.html`.
+3. The viewer's note says that standardised processing is done with PyOPIA "on the Process tab" where the source says "after download"
+   (`REPLACEMENTS` in `tools/sync.py`, which fails if the source text changes).
+4. Not taken at all: `static/common.js`, `static/preview-live.js`, `preview.py`, and the instrument's other files.
 
 ## Reconstruction conventions
 

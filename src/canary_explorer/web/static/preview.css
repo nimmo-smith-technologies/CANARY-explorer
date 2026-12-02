@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited */
+/* The reconstruction preview page (issue #40); the brand palette and page frame come from style.css. */
+main.wide { max-width: 1280px; }
+.wrap, .col { max-width: 1280px; }
+.wrap { position: relative; margin-top: 8px; }
+canvas { display: block; width: 100%; background: #000; border-radius: 6px; touch-action: none; cursor: grab; }
+canvas.measuring { cursor: crosshair; }
+.zb { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0; }
+.grp { display: flex; align-items: center; gap: 6px; }
+.grp[hidden] { display: none; }
+details.card .grp { flex-wrap: wrap; }     /* the groups of settings wrap on a narrow screen instead of running past the panel */
+.zrow { width: 100%; margin: 10px 0 6px; }
+.zrow input[type=range] { flex: 1; width: auto; }
+.val { min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; margin: 6px 0 0; }
+/* controls here are smaller than the page's call-to-action buttons */
+.pv button { min-height: 36px; padding: 0 12px; font-weight: 600; color: var(--text); background: transparent;
+  border: 1px solid var(--muted); }
+.pv button:hover:not(:disabled) { background: var(--line); }
+.pv button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.pv button.nb { width: 38px; padding: 0; font-size: 15px; user-select: none; touch-action: manipulation; }
+.pv .zb button { min-width: 42px; height: 38px; font-size: 17px; color: #fff; background: rgba(10, 20, 32, 0.75);
+  border-color: #9fb0c0; }
+.pv .zb button svg { display: block; margin: 0 auto; }
+.pv .zb button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.pv .zb button:hover { background: rgba(10, 20, 32, 0.9); }
+.grp.off { opacity: 0.38; }
+label.off { color: var(--muted); }
+select, input[type=number] { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; }
+input[type=number] { width: 76px; }
+select { max-width: 100%; min-height: 36px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 130px; min-width: 0; flex: 0 1 130px; height: 32px; margin: 0; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; background: var(--line); border-radius: 3px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0;
+  border-radius: 50%; background: var(--heading); }
+input[type=range]::-moz-range-track { height: 6px; background: var(--line); border-radius: 3px; }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--heading); }
+input[type=range]:disabled::-webkit-slider-thumb { background: var(--muted); }
+details.card { margin: 10px 0; padding: 2px 14px; }
+details.card summary { cursor: pointer; font-weight: 700; color: var(--heading); padding: 8px 0; }
+html.wait, html.wait * { cursor: wait !important; }
+progress { width: 160px; height: 14px; }
+.pv button:disabled, .pv input:disabled, .pv select:disabled { opacity: 0.45; cursor: default; }
+#livebox { margin: 10px 0; padding: 4px 14px; }
+#bgstat { font-size: 0.9rem; line-height: 1.5; padding-bottom: 6px; }
+#bgdet summary { cursor: pointer; font-weight: 600; color: var(--heading); }
+#bgdet[open] { flex-basis: 100%; }
+#probe { margin: 4px 0 0; min-height: 1.4em; font-variant-numeric: tabular-nums; }

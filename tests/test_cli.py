@@ -14,9 +14,12 @@ class CliTests(unittest.TestCase):
     def test_a_missing_folder_is_refused(self):
         self.assertEqual(cli.main(["/no/such/folder"]), 2)
 
-    def test_a_folder_is_accepted_but_the_viewer_is_not_built_yet(self):
+    def test_a_run_with_an_unusable_folder_name_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(cli.main([d]), 1)
+            run = os.path.join(d, "bad name")
+            os.mkdir(run)
+            open(os.path.join(run, "frame_20260101T000000_000ms_000000.tiff"), "wb").close()
+            self.assertEqual(cli.main([run, "--no-browser"]), 2)
 
 
 if __name__ == "__main__":

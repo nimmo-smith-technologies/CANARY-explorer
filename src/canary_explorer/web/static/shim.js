@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
+"use strict";
+// What the shared viewer (preview.js) takes from the instrument's common.js, defined here for this application: element lookup, the
+// branding (none here) and the line of auxiliary data a run carries. Loaded before preview.js.
+
+const $ = (id) => document.getElementById(id);
+
+// The page's title; there is no branding service. `suffix` is accepted for the viewer's call and not used.
+async function brand(suffix) {
+  document.title = "CANARY-explorer";
+}
+
+// the auxiliary data a run's frames carry (refractive index, station ID and note) as one line, or "" when it has none
+function auxText(aux) {
+  const parts = [];
+  if (aux && aux.refractive_index != null) parts.push(`Refractive index: ${aux.refractive_index}`);
+  if (aux && aux.station_id) parts.push(`Station ID: ${aux.station_id}`);
+  if (aux && aux.note) parts.push(`Note: ${aux.note}`);
+  return parts.join(" · ");
+}
+
+// The Explore and Process tabs: one panel shows at a time, chosen by the address fragment.
+function showTab() {
+  const tab = location.hash === "#process" ? "process" : "explore";
+  for (const id of ["explore", "process"]) {
+    $(id).hidden = id !== tab;
+    const a = $("tab-" + id);
+    if (id === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange", showTab);
+document.addEventListener("DOMContentLoaded", showTab);

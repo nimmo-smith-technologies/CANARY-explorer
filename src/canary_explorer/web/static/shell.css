@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited */
+/* The page frame of this application (title, tabs); the palette comes from style.css (synced). */
+header.brand { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; max-width: 1280px;
+  margin: 16px auto 8px; padding: 0 16px 10px; border-bottom: 2px solid var(--line); }
+h1#brand { display: flex; align-items: baseline; gap: 0; font-size: 2rem; line-height: 1.1; letter-spacing: 0; }
+h1#brand .name { font-weight: 800; letter-spacing: 0.08em; margin-right: -0.08em; color: var(--heading); }   /* no space left after the Y */
+h1#brand .sep { font-weight: 300; color: var(--accent); margin: 0 0.05em 0 0.07em; }
+h1#brand .kind { font-weight: 300; letter-spacing: 0.02em; color: var(--text); }
+nav.tabs { margin: 0; }
+footer { max-width: 1280px; }

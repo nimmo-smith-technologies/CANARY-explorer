@@ -14,8 +14,14 @@ license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 dependencies = ["numpy", "scipy"]
 
+[project.optional-dependencies]
+test = ["pyopia"]
+
 [project.scripts]
 canary-explorer = "canary_explorer.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"canary_explorer.web" = ["static/*"]

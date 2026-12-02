@@ -1,0 +1,88 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+  <p id="pvnote" class="notice" role="status" hidden></p>
+
+  <div class="row">
+    <label>Image
+      <select id="src" title="What to show: a frame from a recorded run"></select>
+    </label>
+    <div id="viewbox" class="grp" title="raw: the camera's own image, nothing else applies. preview: the reconstruction with all the controls.">
+      <button type="button" id="vraw" title="Show just the raw image: the controls for depth, contrast and reconstruction are inactive">raw</button>
+      <button type="button" id="vpre" class="on" title="The reconstructed preview with all the controls">preview</button>
+    </div>
+    <span id="framebox" class="grp">
+      <button type="button" class="nb" data-t="frame" data-d="-1" title="Previous frame (hold to repeat)">&#9664;</button>
+      <input id="frame" type="range" min="0" max="0" step="1" title="Frame of the run (in time order); active when there is more than one frame to show">
+      <button type="button" class="nb" data-t="frame" data-d="1" title="Next frame (hold to repeat)">&#9654;</button>
+      <span id="framev" class="val"></span>
+    </span>
+  </div>
+
+  
+  <div class="wrap">
+    <canvas id="cv" title="Reconstructed plane. Drag to pan; mouse wheel or two-finger pinch to zoom."></canvas>
+    <div class="zb">
+      <button type="button" id="zout" title="Zoom out">&minus;</button>
+      <button type="button" id="zin" title="Zoom in">+</button>
+      <button type="button" id="zfit" title="Fit the whole frame in the window">fit</button>
+      <button type="button" id="measure" title="Measure a distance: press it, then click two points on the image and the length in micrometres is drawn beside the line (at the pixel size in the reconstruction settings). A third click starts a new line. Press it again to remove the line and switch off. Dragging still pans." aria-label="Measure a distance"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2" y="8" width="20" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+
+  <p id="probe" class="muted" aria-live="off"></p>
+  <p id="auxline" class="muted" hidden></p>
+
+  <div class="col">
+    <div id="zrow" class="grp zrow" title="Depth of the reconstructed plane, in mm from the start of the sample volume">
+      <b>z</b>
+      <button type="button" class="nb" data-t="z" data-d="-1" title="One step shallower (hold to repeat)">&#9664;</button>
+      <input id="z" type="range" title="Depth of the plane. Arrow keys also work when focused.">
+      <button type="button" class="nb" data-t="z" data-d="1" title="One step deeper (hold to repeat)">&#9654;</button>
+      <b id="zv" class="val"></b>mm
+    </div>
+    <div class="row">
+      <button type="button" id="savev" title="Save the current view as a PNG exactly as shown (zoom, contrast, scale bar, grid, name, depth, resolution). The file name records the source, the view centre (x, y) in microns, the depth z in mm, the view width w in microns, low or full resolution, and the display settings: A&lt;clip %&gt; = auto contrast with that clip, or L&lt;upper limit&gt; = locked range; g&lt;gamma&gt;; dark or light = particle shading; grid if shown.">save view</button>
+    </div>
+
+    <details id="dd" class="card">
+      <summary title="Show or hide the display settings: contrast, clip, gamma, shading and grid">Display settings</summary>
+      <div class="row">
+        <div id="gcontrast" class="grp">contrast
+          <button type="button" id="bauto" title="The signal range is set again for every view, using the clip setting">auto</button>
+          <button type="button" id="block" title="Freeze the signal range of the image now showing, the same for every plane from then on, so planes can be compared. Press auto to unfreeze it.">lock</button>
+        </div>
+        <div id="gclip" class="grp" title="Auto contrast only (greyed while locked). Percent of pixels clipped at each end of the signal range (strongest signal, normally the particles, and weakest). 0 uses the full range; higher is harsher.">clip
+          <button type="button" class="nb" data-t="clip" data-d="-1" title="Less clipping (hold to repeat)">&#9664;</button>
+          <input id="clip" type="range" min="0" max="5" step="0.1" value="0.5">
+          <button type="button" class="nb" data-t="clip" data-d="1" title="More clipping (hold to repeat)">&#9654;</button>
+          <span id="clipv" class="val">0.5%</span>
+        </div>
+        <div id="ggamma" class="grp" title="Display curve. Below 1 brings out weak features such as the background texture and compresses the strongest signals (normally the particles), so the image is softer; 1 is linear.">gamma
+          <button type="button" class="nb" data-t="gamma" data-d="-1" title="Lower gamma (hold to repeat)">&#9664;</button>
+          <input id="gamma" type="range" min="0.2" max="2" step="0.05" value="0.5">
+          <button type="button" class="nb" data-t="gamma" data-d="1" title="Higher gamma (hold to repeat)">&#9654;</button>
+          <span id="gamv" class="val">0.50</span>
+        </div>
+      </div>
+      <div class="row">
+        <label id="linv" title="Ticked: particles dark on a light background. Unticked: particles light on a dark background."><input id="inv" type="checkbox" checked> dark on light</label>
+        <label title="Overlay a grid with round spacing, fixed to the display window so the hologram moves beneath it (line particles up with the lines to judge size). It is included when the view is saved."><input id="grid" type="checkbox"> grid</label>
+      </div>
+    </details>
+
+    <details id="dr" class="card">
+      <summary title="Show or hide the reconstruction settings: depth range, offset, pixel size, wavelength and refractive index">Reconstruction settings</summary>
+      <div class="row">
+        <div class="grp">depth min <input id="zmin" type="number" title="Shallowest depth the slider reaches (mm)">
+          max <input id="zmax" type="number" title="Deepest depth the slider reaches (mm)">
+          step <input id="zstep" type="number" step="0.1" min="0.1" title="Slider and arrow-button step (mm), at least 0.1; the planes are computed on demand, so any step works"> mm</div>
+        <div class="grp">offset <input id="offset" type="number" step="any" title="Air-equivalent distance from the sensor to the front of the sample volume (mm). Depth z = 0 is at this distance from the sensor. The default is a placeholder until the geometry is measured."> mm</div>
+        <div class="grp">pixel size <input id="pix" type="number" step="any" title="Size of one pixel at the sensor (microns); the OV9281 is 3. Sets the reconstruction, the scale bar and the grid."> &micro;m</div>
+        <div class="grp">wavelength <input id="wl" type="number" step="any" title="Laser wavelength (nanometres)"> nm</div>
+        <div class="grp">refractive index <input id="nidx" type="number" step="any" title="Refractive index of the sample medium (1.33 for water)">
+          <button type="button" id="cfgreset" title="Put the reconstruction settings back to the instrument's defaults">defaults</button></div>
+      </div>
+    </details>
+
+    <p class="muted small">A preview for checking the optical path and looking through recorded data. The values are relative, not calibrated, and are not for measurement: standardised processing is done with PyOPIA, on the Process tab.</p>
+  </div>
