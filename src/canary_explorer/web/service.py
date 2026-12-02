@@ -66,6 +66,20 @@ def frame_aux(path):
     return out
 
 
+def frame_sensors(path):
+    """{"pressure_dbar": number, "temperature_c": number} from a frame's metadata: the external sensors' readings at the frame (a key is
+    left out when the frame has no value for it: not recorded, or NA because the sensor did not answer)."""
+    out = {}
+    for part in frame_description(path).split(";"):
+        key, _, value = part.partition("=")
+        if key in ("pressure_dbar", "temperature_c"):
+            try:
+                out[key] = float(value)
+            except ValueError:
+                pass
+    return out
+
+
 def run_folder(path):
     """(root, only): the folder of runs to serve and, when `path` is itself a run, its name (else None)."""
     path = Path(path).resolve()
@@ -175,4 +189,5 @@ class Service:
                 raise Superseded()
             sid, name, frame, bg = self._source(q)
             rows, width, height, desc, d = self._renderer.render(sid, name, frame, bg, p)
+            d["sensors"] = frame_sensors(self.root / sid[len("run:"):])
             return png.encode_raw(width, height, rows, desc, 1), d

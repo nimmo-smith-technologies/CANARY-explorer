@@ -7,7 +7,8 @@
     GET /api/runs                 JSON: {"runs": [{"name", "frames", "aux"}]}
     GET /api/preview/info         JSON: availability, default settings, frame size
     GET /api/preview/frame        JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
-    GET /api/preview/plane.png    the image of one plane (query: see reconstruct.parse)
+    GET /api/preview/plane.png    the image of one plane (query: see reconstruct.parse); the frame's external pressure and temperature are in
+                                  the X-Pressure-Dbar and X-Temperature-C headers when it has them
     GET /api/branding             404: the page works without it
 Requests with a Host other than the loopback address are refused (a page on another site cannot read the data through the browser).
 """
@@ -28,6 +29,8 @@ FILES = {
     "/shim.js": ("shim.js", "text/javascript; charset=utf-8"),
 }
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
+# (response header, key of Service.render's details["sensors"]): sent only for a frame that has the value
+SENSOR_HEADERS = (("X-Pressure-Dbar", "pressure_dbar"), ("X-Temperature-C", "temperature_c"))
 
 
 def page():
@@ -94,7 +97,8 @@ def make_handler(service):
                     return self._send(200, body, "image/png", headers=[
                         ("X-Lo", "%.6g" % d["lo"]), ("X-Hi", "%.6g" % d["hi"]), ("X-Cache", d["cache"]),
                         ("X-Source", d["source"]), ("X-View", d["view"]), ("X-Frame", "0"),
-                        ("Server-Timing", "recon;dur=%.1f, scale;dur=%.1f" % (d["recon"] * 1e3, d["scale"] * 1e3))])
+                        ("Server-Timing", "recon;dur=%.1f, scale;dur=%.1f" % (d["recon"] * 1e3, d["scale"] * 1e3))]
+                        + [(h, "%.6g" % d["sensors"][k]) for h, k in SENSOR_HEADERS if k in d["sensors"]])
                 return self._json(404, {"ok": False, "error": "not found"})
             except Superseded:
                 return self._json(409, {"ok": False, "superseded": True})

@@ -11,9 +11,14 @@ import urllib.request
 import helpers
 
 from canary_explorer.web import server as srv
-from canary_explorer.web.service import Service, Superseded, run_folder, valid_run
+from canary_explorer.web.service import Service, Superseded, frame_sensors, run_folder, valid_run
 
 W, H = 64, 48
+
+
+BOTH = "temperature_c=4.25;pressure_dbar=12.345;station_id=S"
+ONE_NA = "temperature_c=NA;pressure_dbar=7;station_id=S"
+NONE = "refractive_index=1.34;station_id=S"
 
 
 class ServiceTests(unittest.TestCase):
@@ -70,6 +75,15 @@ class ServiceTests(unittest.TestCase):
         _, d = self.svc.render({"src": "run", "run": "20260101T000000", "index": "0", "z": "10", "gamma": "0.8"})
         self.assertEqual(d["cache"], "hit")
 
+    def test_sensors_come_from_the_frame_metadata(self):
+        for desc, expected in ((BOTH, {"temperature_c": 4.25, "pressure_dbar": 12.345}), (ONE_NA, {"pressure_dbar": 7.0}), (NONE, {})):
+            run = helpers.make_run(self.tmp.name, "s{}".format(len(desc)), 1, description=desc)
+            path = os.path.join(run, os.listdir(run)[0])
+            self.assertEqual(frame_sensors(path), expected)
+            _, d = self.svc.render({"src": "run", "run": os.path.basename(run)})
+            self.assertEqual(d["sensors"], expected)
+        self.assertEqual(frame_sensors(os.path.join(self.tmp.name, "missing.tiff")), {})
+
     def test_bad_requests(self):
         with self.assertRaises(ValueError):
             self.svc.render({"src": "live"})
@@ -90,6 +104,8 @@ class ServerTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         helpers.make_run(cls.tmp.name, "20260101T000000", 1)
+        helpers.make_run(cls.tmp.name, "both", 1, description=BOTH)
+        helpers.make_run(cls.tmp.name, "one", 1, description=ONE_NA)
         cls.server = srv.make_server(Service(cls.tmp.name, width=W, height=H, fft_workers=1))
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = "http://127.0.0.1:{}".format(cls.server.server_address[1])
@@ -116,6 +132,13 @@ class ServerTests(unittest.TestCase):
             status, headers, _ = self.get(path)
             self.assertEqual(status, 200, path)
             self.assertTrue(headers["Content-Type"].startswith(ctype), path)
+
+    def test_sensor_headers_are_sent_only_for_values_the_frame_has(self):
+        for run, temp, pres in (("both", "4.25", "12.345"), ("one", None, "7"), ("20260101T000000", None, None)):
+            status, headers, _ = self.get("/api/preview/plane.png?src=run&run={}&z=5".format(run))
+            self.assertEqual(status, 200, run)
+            self.assertEqual(headers["X-Temperature-C"], temp, run)
+            self.assertEqual(headers["X-Pressure-Dbar"], pres, run)
 
     def test_the_page_holds_the_viewer_and_no_instrument_parts(self):
         _, _, body = self.get("/")

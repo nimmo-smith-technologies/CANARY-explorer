@@ -139,8 +139,11 @@ async function render() {
   const bmp = await createImageBitmap(await resp.blob());
   if (q.get("src") !== src.kind) return;   // the source was changed while this was on its way: its image is not wanted now
   last = { lo: +resp.headers.get("X-Lo"), hi: +resp.headers.get("X-Hi") };
+  const hnum = (h) => (resp.headers.get(h) === null ? null : +resp.headers.get(h));   // optional headers: the server may not send them
   cur = { bmp, r, ds, low, z: +q.get("z"), q, name: resp.headers.get("X-Source") || "preview",
-          view: resp.headers.get("X-View") || "preview", frame: +resp.headers.get("X-Frame") || 0 };
+          view: resp.headers.get("X-View") || "preview", frame: +resp.headers.get("X-Frame") || 0,
+          sens: { p: hnum("X-Pressure-Dbar"), t: hnum("X-Temperature-C") } };
+  showAux();
   paint();
   note("");
 }
@@ -354,6 +357,18 @@ $("savev").onclick = () => {
 };
 
 // ---- controls ---------------------------------------------------------------------------------------------------------
+// The line under the image: the run's auxiliary data, then the external temperature and pressure recorded with the frame shown (when it has them).
+function showAux() {
+  const parts = [src.kind === "run" ? runAux[src.run] || "" : ""];
+  const shown = cur && cur.q && cur.q.get("src") === src.kind && (src.kind !== "run" || cur.q.get("run") === src.run);   // not the previous source's
+  if (shown && cur.sens) {
+    if (cur.sens.t != null) parts.push(`External temperature: ${cur.sens.t.toFixed(2)} °C`);
+    if (cur.sens.p != null) parts.push(`External pressure: ${cur.sens.p.toFixed(3)} dbar`);
+  }
+  const el = $("auxline");
+  el.textContent = parts.filter(Boolean).join(" · ");
+  el.hidden = !el.textContent;
+}
 function setOff(el, off) {
   el.classList.toggle("off", off);
   el.querySelectorAll("input,button,select").forEach((e) => { e.disabled = off; });
@@ -374,8 +389,7 @@ function updateControls() {
   $("dr").querySelectorAll("input,button").forEach((e) => { e.disabled = !pre; });
   const frames = src.kind === "run" && src.count > 1;   // the frame slider is for runs with more than one frame
   setOff($("framebox"), !frames);
-  $("auxline").textContent = src.kind === "run" ? runAux[src.run] || "" : "";
-  $("auxline").hidden = !$("auxline").textContent;
+  showAux();
   if (src.kind === "run") {
     $("frame").max = Math.max(0, src.count - 1);
     $("frame").value = src.index;
