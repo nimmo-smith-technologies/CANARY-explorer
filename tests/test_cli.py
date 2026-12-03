@@ -11,6 +11,17 @@ from canary_explorer import cli  # noqa: E402
 
 
 class CliTests(unittest.TestCase):
+    def test_the_folder_is_optional(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest import mock
+        with mock.patch("canary_explorer.web.server.make_server") as make, redirect_stdout(io.StringIO()) as out:
+            make.return_value.server_address = ("127.0.0.1", 1234)
+            make.return_value.serve_forever.side_effect = KeyboardInterrupt
+            self.assertEqual(cli.main(["--no-browser"]), 0)
+        self.assertIn("no folder yet", out.getvalue())
+        self.assertIsNone(make.call_args[0][0].root)
+
     def test_a_missing_folder_is_refused(self):
         self.assertEqual(cli.main(["/no/such/folder"]), 2)
 

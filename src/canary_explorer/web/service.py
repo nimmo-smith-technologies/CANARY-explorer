@@ -92,9 +92,51 @@ def run_folder(path):
     return path, None
 
 
+def _is_run(path):
+    """Whether a folder holds frames of the instrument (it is looked at without following links)."""
+    try:
+        with os.scandir(path) as entries:
+            return any(FRAME_RE.match(e.name) for e in entries)
+    except OSError:
+        return False
+
+
+def roots():
+    """Where browsing can start besides the home folder: the drives on Windows, the top folder elsewhere."""
+    if os.name == "nt":
+        return [d + ":\\" for d in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.exists(d + ":\\")]
+    return ["/"]
+
+
+def list_folders(path=None, limit=300):
+    """The folders inside `path` (the home folder when None), for choosing the data folder: {"path", "parent", "home", "roots", "is_run",
+    "entries": [{"name", "path", "is_run"}]}. Only folders are listed, without hidden names and links; `is_run` marks one that holds frames
+    (looked at for the first `limit` only). ValueError or OSError for a path that is not a readable folder."""
+    home = Path.home()
+    here = Path(path if path else home)
+    if not here.is_absolute():
+        raise ValueError("the path must be absolute")
+    here = here.resolve()
+    if not here.is_dir():
+        raise ValueError("{} is not a folder".format(here))
+    entries = []
+    with os.scandir(here) as it:
+        for e in it:
+            try:
+                if e.name.startswith(".") or e.is_symlink() or not e.is_dir():
+                    continue
+            except OSError:
+                continue
+            entries.append(e)
+    entries.sort(key=lambda e: e.name.lower())
+    out = [{"name": e.name, "path": str(here / e.name), "is_run": i < limit and _is_run(e.path)} for i, e in enumerate(entries)]
+    return {"path": str(here), "parent": str(here.parent) if here.parent != here else None, "home": str(home), "roots": roots(),
+            "is_run": _is_run(here), "entries": out}
+
+
 class Service:
-    def __init__(self, root, only=None, width=WIDTH, height=HEIGHT, fft_workers=4):
-        self.root, self.only = Path(root), only
+    def __init__(self, root=None, only=None, width=WIDTH, height=HEIGHT, fft_workers=4):
+        self.root, self.only = (Path(root) if root is not None else None), only
         self.width, self.height = width, height
         self._lock = threading.Lock()              # one reconstruction at a time
         self._seq_lock = threading.Lock()
@@ -113,8 +155,30 @@ class Service:
         return {"available": ok, "reason": reason, "defaults": dict(DEFAULTS),
                 "frame": {"width": self.width, "height": self.height}, "busy": None, "capture": None, "aux": None, "live": None}
 
+    def folder(self):
+        """{"folder": the folder being explored (the run's own folder when one run is served) or None, "only": that run's name or None}."""
+        if self.root is None:
+            return {"folder": None, "only": None}
+        return {"folder": str(self.root / self.only) if self.only else str(self.root), "only": self.only}
+
+    def set_folder(self, path):
+        """Explore another folder of runs (or one run). ValueError or OSError for a path that cannot be used."""
+        if not isinstance(path, str) or not os.path.isabs(path):
+            raise ValueError("the path must be absolute")
+        if not os.path.isdir(path):
+            raise ValueError("{} is not a folder".format(path))
+        root, only = run_folder(path)
+        with self._seq_lock, self._lock:
+            self.root, self.only = root, only
+            self._frames.clear()
+            self._names.clear()
+            self._newest.clear()
+        return self.folder()
+
     def runs(self):
         """{"runs": [...]}, newest first (by name): name, frames and aux, which is all the page reads."""
+        if self.root is None:
+            return {"runs": []}
         out = []
         for e in os.scandir(self.root):
             if not valid_run(e.name) or e.is_symlink() or not e.is_dir() or (self.only and e.name != self.only):
@@ -138,7 +202,7 @@ class Service:
 
     # -- sources ------------------------------------------------------------------------------------------------
     def _frame_names(self, run):
-        if not valid_run(run) or (self.only and run != self.only):
+        if self.root is None or not valid_run(run) or (self.only and run != self.only):
             raise FileNotFoundError(run)
         base = self.root / run
         if base.is_symlink() or not base.is_dir():

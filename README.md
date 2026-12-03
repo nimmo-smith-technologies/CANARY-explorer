@@ -20,7 +20,8 @@ is available. Not packaged for installation yet.
 python -m canary_explorer.cli <folder>     # from src/, with numpy and scipy installed
 ```
 
-`canary-explorer <folder>` (a folder of runs, or one run) serves the viewer on 127.0.0.1 and opens it in the browser. The tests are
+`canary-explorer <folder>` (a folder of runs, or one run) serves the viewer on 127.0.0.1 and opens it in the browser. Without a folder, the page
+asks for one (Choose folder); Quit stops the program. The tests are
 `python -m unittest discover tests`; the comparison with PyOPIA needs `pip install .[test]`.
 
 ## Licence

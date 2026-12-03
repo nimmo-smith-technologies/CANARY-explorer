@@ -16,8 +16,26 @@
 <header class="brand">
   <h1 id="brand" aria-label="CANARY-explorer"><span class="name" aria-hidden="true">CANARY</span><span class="sep" aria-hidden="true">-</span><span class="kind" aria-hidden="true">explorer</span></h1>
   <nav class="tabs" aria-label="Tabs"><a id="tab-explore" href="#explore" aria-current="page">Explore</a><a id="tab-process" href="#process">Process</a></nav>
+  <button type="button" id="quit" class="secondary" title="Stop CANARY-explorer on this computer">Quit</button>
 </header>
 <main class="wide" id="explore">
+<div class="folderbar">
+  <span>Folder:</span> <code id="folder-path">&hellip;</code>
+  <button type="button" id="folder-choose" class="secondary">Choose folder&hellip;</button>
+</div>
+<dialog id="folder-dialog" aria-labelledby="folder-title">
+  <h2 id="folder-title">Choose the folder of runs</h2>
+  <p>Open the folder that holds the runs (or one run) and select <em>Use this folder</em>.</p>
+  <div id="folder-nav" class="row"></div>
+  <p><code id="folder-here"></code></p>
+  <ul id="folder-list" class="folders"></ul>
+  <p id="folder-empty" hidden>No folders inside.</p>
+  <p id="folder-error" class="error" role="alert" hidden></p>
+  <div class="row">
+    <button type="button" id="folder-use" disabled>Use this folder</button>
+    <button type="button" id="folder-cancel" class="secondary">Cancel</button>
+  </div>
+</dialog>
 <!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the server -->
 </main>
 <main class="wide" id="process" hidden>
@@ -28,5 +46,6 @@
 </footer>
 <script src="/shim.js"></script>
 <script src="/preview.js"></script>
+<script src="/folder.js"></script>
 </body>
 </html>

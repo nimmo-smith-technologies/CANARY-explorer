@@ -11,24 +11,26 @@ from . import __version__
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="canary-explorer", description="Explore holographic data from the CANARY instrument.")
-    ap.add_argument("folder", help="a folder of recorded runs, or one run")
+    ap.add_argument("folder", nargs="?", help="a folder of recorded runs, or one run (when left out, the page asks for one)")
     ap.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
     ap.add_argument("--version", action="version", version="canary-explorer " + __version__)
     args = ap.parse_args(argv)
-    if not os.path.isdir(args.folder):
-        print("canary-explorer: {} is not a folder".format(args.folder), file=sys.stderr)
-        return 2
     from .web.server import make_server
     from .web.service import Service, run_folder
-    try:
-        root, only = run_folder(args.folder)
-    except ValueError as exc:
-        print("canary-explorer: {}".format(exc), file=sys.stderr)
-        return 2
+    root = only = None
+    if args.folder is not None:
+        if not os.path.isdir(args.folder):
+            print("canary-explorer: {} is not a folder".format(args.folder), file=sys.stderr)
+            return 2
+        try:
+            root, only = run_folder(args.folder)
+        except ValueError as exc:
+            print("canary-explorer: {}".format(exc), file=sys.stderr)
+            return 2
     server = make_server(Service(root, only), args.port)
     url = "http://127.0.0.1:{}/".format(server.server_address[1])
-    print("canary-explorer: {} at {} (Ctrl-C to stop)".format(args.folder, url))
+    print("canary-explorer: {} at {} (Ctrl-C to stop)".format(args.folder or "no folder yet", url))
     if not args.no_browser:
         webbrowser.open(url)
     try:

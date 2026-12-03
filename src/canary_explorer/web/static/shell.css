@@ -9,3 +9,13 @@ h1#brand .sep { font-weight: 300; color: var(--accent); margin: 0 0.05em 0 0.07e
 h1#brand .kind { font-weight: 300; letter-spacing: 0.02em; color: var(--text); }
 nav.tabs { margin: 0; }
 footer { max-width: 1280px; }
+.folderbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }
+.folderbar code { overflow-wrap: anywhere; }
+dialog#folder-dialog { width: min(92vw, 36rem); max-width: none; border-color: var(--line); }
+dialog#folder-dialog code { overflow-wrap: anywhere; }
+ul.folders { list-style: none; margin: 0 0 10px; padding: 0; max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+ul.folders li { padding: 4px 10px; border-bottom: 1px solid var(--line); }
+ul.folders li:last-child { border-bottom: 0; }
+ul.folders .linkbtn { margin-left: 0; min-height: 32px; text-align: left; }
+.runtag { margin-left: 8px; padding: 0 6px; font-size: 0.8em; color: var(--ok); border: 1px solid var(--ok); border-radius: 4px; }
+p.error { color: var(--bad); }
