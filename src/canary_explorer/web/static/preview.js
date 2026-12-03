@@ -111,6 +111,11 @@ function params() {
     pixel_um: cfg.pixel_um, wavelength_nm: cfg.wavelength_nm, n: cfg.n, offset_mm: cfg.offset_mm,
   });
   if (src.kind === "run") { q.set("run", src.run); q.set("index", src.index); }
+  const bgv = $("bgsel").value;      // a background made from frames of the run (the live camera has its own)
+  if (src.kind === "run" && bgv !== "none") {
+    q.set("bgmode", bgv);
+    q.set("bgn", $("bgn").value);
+  }
   if (locked && lim) { q.set("lo", lim.lo); q.set("hi", lim.hi); }
   return { q, r, ds, low };
 }
@@ -142,7 +147,8 @@ async function render() {
   const hnum = (h) => (resp.headers.get(h) === null ? null : +resp.headers.get(h));   // optional headers: the server may not send them
   cur = { bmp, r, ds, low, z: +q.get("z"), q, name: resp.headers.get("X-Source") || "preview",
           view: resp.headers.get("X-View") || "preview", frame: +resp.headers.get("X-Frame") || 0,
-          sens: { p: hnum("X-Pressure-Dbar"), t: hnum("X-Temperature-C") } };
+          sens: { p: hnum("X-Pressure-Dbar"), t: hnum("X-Temperature-C") },
+          bg: resp.headers.get("X-Background"), bgwarn: resp.headers.get("X-Background-Warn") };
   showAux();
   paint();
   note("");
@@ -365,6 +371,8 @@ function showAux() {
     if (cur.sens.t != null) parts.push(`External temperature: ${cur.sens.t.toFixed(2)} °C`);
     if (cur.sens.p != null) parts.push(`External pressure: ${cur.sens.p.toFixed(3)} dbar`);
   }
+  if (shown && cur.bg) parts.push(`Background: ${cur.bg}`);
+  if (shown && cur.bgwarn) parts.push(`Background warning: ${cur.bgwarn}`);
   const el = $("auxline");
   el.textContent = parts.filter(Boolean).join(" · ");
   el.hidden = !el.textContent;
@@ -389,6 +397,7 @@ function updateControls() {
   $("dr").querySelectorAll("input,button").forEach((e) => { e.disabled = !pre; });
   const frames = src.kind === "run" && src.count > 1;   // the frame slider is for runs with more than one frame
   setOff($("framebox"), !frames);
+  setOff($("bgbox"), src.kind !== "run");     // a background made from the run corrects stored frames, raw or reconstructed
   showAux();
   if (src.kind === "run") {
     $("frame").max = Math.max(0, src.count - 1);
@@ -572,6 +581,12 @@ async function chooseSource() {
   schedule();
 }
 $("src").onchange = chooseSource;
+$("bgsel").onchange = schedule;
+$("bgn").onchange = () => {
+  const v = Math.round(+$("bgn").value);
+  $("bgn").value = Math.min(30, Math.max(2, isNaN(v) ? 10 : v));
+  schedule();
+};
 
 async function loadRuns() {
   const sel = $("src");

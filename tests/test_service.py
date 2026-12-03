@@ -11,7 +11,8 @@ import urllib.request
 import helpers
 
 from canary_explorer.web import server as srv
-from canary_explorer.web.service import Service, Superseded, frame_sensors, run_folder, valid_run
+from canary_explorer.web import reconstruct
+from canary_explorer.web.service import Service, Superseded, frame_fields, frame_sensors, run_folder, valid_run
 
 W, H = 64, 48
 
@@ -99,6 +100,145 @@ class ServiceTests(unittest.TestCase):
             self.svc.render(dict(q, seq="4"))
 
 
+def png_pixels(body):
+    """The pixels of a PNG made by png.encode_raw (8-bit grey, one IDAT run): a list of the bytes without the filter bytes."""
+    import struct
+    import zlib
+    width = int.from_bytes(body[16:20], "big")
+    pos, data = 8, b""
+    while pos < len(body):
+        n, kind = struct.unpack(">I4s", body[pos:pos + 8])
+        if kind == b"IDAT":
+            data += body[pos + 8:pos + 8 + n]
+        pos += 12 + n
+    raw = zlib.decompress(data)
+    return [b for r in range(len(raw) // (width + 1)) for b in raw[r * (width + 1) + 1:(r + 1) * (width + 1)]]
+
+
+class BackgroundTests(unittest.TestCase):
+    """A stored frame corrected by a background made from frames of its own run (bgmode, bgn, bgstat)."""
+
+    def setUp(self):
+        import random
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        rng = random.Random(3)
+
+        def noisy(level):
+            return bytes(min(254, max(1, int(rng.gauss(level, 4)))) for _ in range(W * H))
+        frames = [bytes([(x * 7 + y * 3) % 200 + 20 for y in range(H) for x in range(W)])] + [noisy(120) for _ in range(5)]
+        descs = ["seq=%d;exposure_us=100;laser_duty_pct=60;gain=0" % i for i in range(6)]
+        descs[1] = "seq=1;exposure_us=5000;laser_duty_pct=60;gain=0"
+        helpers.make_run_frames(self.tmp.name, "run1", frames, descs, W, H)
+        helpers.make_run_frames(self.tmp.name, "single", frames[:1], descs[:1], W, H)
+        self.svc = Service(self.tmp.name, width=W, height=H, fft_workers=1)
+
+    def q(self, **kw):
+        base = {"src": "run", "run": "run1", "index": "0", "z": "10", "x": "0", "y": "0", "w": str(W), "h": str(H), "ds": "1", "cid": "a"}
+        base.update({k: str(v) for k, v in kw.items()})
+        return base
+
+    def test_nothing_asked_for_is_as_before(self):
+        _, d = self.svc.render(self.q(seq=1))
+        self.assertIsNone(d["background"])
+
+    def test_a_fixed_background_changes_the_picture_and_says_what_it_used(self):
+        plain, _ = self.svc.render(self.q(seq=1))
+        fixed, d = self.svc.render(self.q(seq=2, bgmode="fixed"))
+        self.assertIn("fixed, 6 frames spread over the run, median", d["background"]["text"])
+        self.assertIn("exposure_us differs between the background's frames (100, 5000)", d["background"]["warn"][0])
+        self.assertNotEqual(plain, fixed)
+
+    def test_a_local_background_uses_the_nearest_frames_and_leaves_the_frame_out(self):
+        _, d = self.svc.render(self.q(index=3, seq=3, bgmode="local", bgn=4, bgstat="mean"))
+        self.assertIn("local, 4 nearest frames, mean", d["background"]["text"])
+        self.assertIn("exposure_us differs between the background's frames (100, 5000)", d["background"]["warn"][0])   # frames 1, 2, 4 and 5
+
+    def test_a_frame_recorded_with_other_settings_than_the_background_is_flagged(self):
+        _, d = self.svc.render(self.q(index=1, seq=4, bgmode="local", bgn=2))      # the background is frames 0 and 2, both at 100 us
+        self.assertEqual(d["background"]["warn"], ["exposure_us is 100 in the background and 5000 in this frame"])
+
+    def test_one_readable_frame_gives_no_background_and_the_frame_as_it_is(self):
+        plain, _ = self.svc.render(self.q(run="single", seq=5))
+        body, d = self.svc.render(self.q(run="single", seq=6, bgmode="fixed"))
+        self.assertIn("no background", d["background"]["text"])
+        self.assertEqual(body, plain)
+
+    def test_the_raw_view_is_corrected_in_the_same_grey_range(self):
+        raw0, d0 = self.svc.render(self.q(index=3, seq=7, view="raw"))
+        raw1, d1 = self.svc.render(self.q(index=3, seq=8, view="raw", bgmode="local"))
+        self.assertIsNone(d0["background"])
+        self.assertIn("local, 5 nearest frames", d1["background"]["text"])
+        self.assertNotEqual(raw0, raw1)
+        a, b = png_pixels(raw0), png_pixels(raw1)
+        self.assertLess(abs(sum(a) / len(a) - sum(b) / len(b)), 3.0)
+
+    def test_different_backgrounds_do_not_share_a_cached_plane(self):
+        _, d1 = self.svc.render(self.q(seq=9, bgmode="fixed", bgn=3))
+        _, d2 = self.svc.render(self.q(seq=10, bgmode="fixed", bgn=6))
+        _, d3 = self.svc.render(self.q(seq=11, bgmode="fixed", bgn=6, gamma="0.8"))
+        self.assertEqual((d1["cache"], d2["cache"], d3["cache"]), ("miss", "miss", "hit"))
+
+    def test_bad_settings_are_refused(self):
+        for bad in ({"bgn": 99}, {"bgn": 1}, {"bgmode": "run1"}, {"bgstat": "mode"}):
+            with self.assertRaises(ValueError):
+                self.svc.render(self.q(seq=12, **bad))
+
+    def test_changing_the_folder_drops_the_backgrounds(self):
+        self.svc.render(self.q(seq=13, bgmode="fixed"))
+        self.assertTrue(self.svc._bgs and self.svc._bgframes)
+        self.svc.set_folder(self.tmp.name)
+        self.assertFalse(self.svc._bgs or self.svc._bgframes)
+
+    def test_all_the_pairs_of_a_frames_metadata_are_read(self):
+        run = os.path.join(self.tmp.name, "run1")
+        fields = frame_fields(os.path.join(run, sorted(os.listdir(run))[1]))
+        self.assertEqual((fields["seq"], fields["exposure_us"]), ("1", "5000"))
+        self.assertEqual(frame_fields(os.path.join(run, "missing.tiff")), {})
+
+
+class BackgroundFromFramesTests(unittest.TestCase):
+    """The synced functions (CANARY's own tests for them are ported here, so that a sync that breaks them is noticed)."""
+
+    def test_frames_are_spread_evenly_over_the_run(self):
+        self.assertEqual(reconstruct.spread_indices(5, 10), [0, 1, 2, 3, 4])
+        self.assertEqual(reconstruct.spread_indices(100, 10), [0, 11, 22, 33, 44, 55, 66, 77, 88, 99])
+        self.assertEqual(reconstruct.spread_indices(3, 2), [0, 2])
+
+    def test_the_nearest_frames_are_as_many_before_as_after_and_never_the_frame_itself(self):
+        self.assertEqual(reconstruct.nearest_indices(100, 50, 10), [45, 46, 47, 48, 49, 51, 52, 53, 54, 55])
+        self.assertEqual(reconstruct.nearest_indices(100, 2, 10), [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11][:10])
+        self.assertEqual(reconstruct.nearest_indices(100, 99, 4), [95, 96, 97, 98])
+        self.assertEqual(reconstruct.nearest_indices(4, 1, 10), [0, 2, 3])
+
+    def test_the_middle_value_ignores_a_particle_in_one_frame_and_the_mean_does_not(self):
+        import numpy as np
+        frames = [np.full((H, W), 100, np.uint8) for _ in range(5)]
+        frames[2][10:20, 10:20] = 20
+        med, d = reconstruct.background_from_frames(np, frames, "median")
+        mean, _ = reconstruct.background_from_frames(np, frames, "mean")
+        self.assertEqual(med.dtype, np.float32)
+        self.assertEqual(float(med[15, 15]), 100.0)
+        self.assertAlmostEqual(float(mean[15, 15]), 84.0, places=3)
+        self.assertEqual((d["frames"], d["stat"]), (5, "median"))
+        self.assertAlmostEqual(d["level"], 100.0, places=2)
+        self.assertEqual((d["level_min"] < d["level_max"], d["saturated_pct"]), (True, 0.0))
+
+    def test_two_frames_are_needed(self):
+        import numpy as np
+        with self.assertRaises(ValueError):
+            reconstruct.background_from_frames(np, [np.zeros((H, W), np.uint8)], "mean")
+
+    def test_the_request_settings_for_a_background_are_checked(self):
+        p = reconstruct.parse({"bgmode": "local", "bgn": "12", "bgstat": "mean"}, W, H)
+        self.assertEqual((p["bgmode"], p["bgn"], p["bgstat"]), ("local", 12, "mean"))
+        p = reconstruct.parse({}, W, H)
+        self.assertEqual((p["bgmode"], p["bgn"], p["bgstat"]), ("none", 10, "median"))
+        for bad in ({"bgn": "1"}, {"bgn": "31"}, {"bgstat": "mode"}, {"bgmode": "run1"}):
+            with self.assertRaises(ValueError):
+                reconstruct.parse(bad, W, H)
+
+
 class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -139,6 +279,15 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(status, 200, run)
             self.assertEqual(headers["X-Temperature-C"], temp, run)
             self.assertEqual(headers["X-Pressure-Dbar"], pres, run)
+
+    def test_background_headers_are_sent_only_for_a_corrected_frame(self):
+        status, headers, _ = self.get("/api/preview/plane.png?src=run&run=20260101T000000&z=5")
+        self.assertEqual((status, headers["X-Background"]), (200, None))
+        status, headers, _ = self.get("/api/preview/plane.png?src=run&run=20260101T000000&z=5&bgmode=fixed")
+        self.assertEqual(status, 200)
+        self.assertIn("no background", headers["X-Background"])         # a run of one frame
+        self.assertIsNone(headers["X-Background-Warn"])
+        self.assertEqual(self.get("/api/preview/plane.png?src=run&run=20260101T000000&z=5&bgn=99")[0], 400)
 
     def test_the_page_holds_the_viewer_and_no_instrument_parts(self):
         _, _, body = self.get("/")

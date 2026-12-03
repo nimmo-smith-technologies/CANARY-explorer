@@ -14,17 +14,17 @@ instrument's Preview page. This repository carries a copy, kept in step by a one
 
 ## Status
 
-Synced from CANARY commit `20125ef` (main) and again from `6c4851c` (the viewer files last changed in `13b026c`), by `python tools/sync.py <CANARY checkout>`. The script refuses a source with
+Synced from CANARY commit `20125ef` (main) and again from `6c4851c` and `0b85a92`, by `python tools/sync.py <CANARY checkout>`. The script refuses a source with
 uncommitted changes in the synced files, copies them, applies the differences below and prints the commit for the table.
 
 | Synced file (CANARY path under `src/canary/web/`) | Here (under `src/canary_explorer/web/`) | Source commit |
 |---|---|---|
-| `reconstruct.py` | `reconstruct.py` | `20125ef` |
+| `reconstruct.py` | `reconstruct.py` | `0b85a92` |
 | `png.py` | `png.py` | `20125ef` |
-| `static/preview.js` | `static/preview.js` | `6c4851c` |
+| `static/preview.js` | `static/preview.js` | `0b85a92` |
 | `static/preview.css` | `static/preview.css` | `20125ef` |
 | `static/style.css` | `static/style.css` | `20125ef` |
-| `static/preview.html`, between the `viewer:begin` and `viewer:end` comments | `static/viewer.html` | `20125ef` |
+| `static/preview.html`, between the `viewer:begin` and `viewer:end` comments | `static/viewer.html` | `0b85a92` |
 
 Not synced, and written here: `service.py` and `server.py` (the runs, frames and planes behind the API of the Preview page), `static/shell.css`, `static/shim.js`
 (the `$`, `brand` and `auxText` that `preview.js` takes from the instrument's `common.js`), `static/shell.html` (the page with the

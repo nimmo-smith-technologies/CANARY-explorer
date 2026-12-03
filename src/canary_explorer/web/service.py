@@ -21,6 +21,10 @@ RUN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 AUX_KEYS = ("station_id", "note")
 FRAME_CACHE = 3
 NAME_CACHE = 2
+BG_CACHE = 3           # backgrounds kept (one is 3.7 MB)
+BG_FRAME_CACHE = 24    # frames kept for backgrounds (one is 0.9 MB)
+# settings that should agree between a background and the frame it corrects
+BG_COMPARED = ("exposure_us", "gain", "laser_duty_pct", "laser_pulse_us", "laser_offset_us", "pixel_um")
 
 
 class Superseded(Exception):
@@ -49,6 +53,16 @@ def frame_description(path):
     except (OSError, struct.error):
         pass
     return ""
+
+
+def frame_fields(path):
+    """All the key=value pairs of a frame's metadata as a dict of text ({} when it has none)."""
+    out = {}
+    for part in frame_description(path).split(";"):
+        key, sep, value = part.partition("=")
+        if sep and key:
+            out[key] = value
+    return out
 
 
 def frame_aux(path):
@@ -143,6 +157,8 @@ class Service:
         self._newest = collections.OrderedDict()   # newest request number seen per page
         self._frames = collections.OrderedDict()
         self._names = collections.OrderedDict()
+        self._bgs = collections.OrderedDict()          # backgrounds
+        self._bgframes = collections.OrderedDict()     # frames kept for backgrounds
         self._renderer = reconstruct.PlaneRenderer(fft_workers)
 
     # -- what the page asks first -------------------------------------------------------------------------------
@@ -170,9 +186,8 @@ class Service:
         root, only = run_folder(path)
         with self._seq_lock, self._lock:
             self.root, self.only = root, only
-            self._frames.clear()
-            self._names.clear()
-            self._newest.clear()
+            for cache in (self._frames, self._names, self._bgs, self._bgframes, self._newest):
+                cache.clear()
         return self.folder()
 
     def runs(self):
@@ -235,6 +250,75 @@ class Service:
             self._frames.popitem(last=False)
         return sid, name[:-len(".tiff")], self._frames[sid], None
 
+    # -- backgrounds --------------------------------------------------------------------------------------------
+    def _frame_pixels(self, run, name):
+        """A frame of the run for a background (a few kept, so that the local background of the next frame reuses most of these)."""
+        key = (run, name)
+        frame = self._bgframes.get(key)
+        if frame is None:
+            frame = read_tiff_gray8(self.root / run / name, self.width, self.height)
+            self._bgframes[key] = frame
+            while len(self._bgframes) > BG_FRAME_CACHE:
+                self._bgframes.popitem(last=False)
+        else:
+            self._bgframes.move_to_end(key)
+        return frame
+
+    def _background(self, q, p):
+        """((mean image, frames, identifier) or None, details) for the background of the stored frame asked for, made from frames of its own run:
+        "fixed" is p["bgn"] frames spread evenly over the run, "local" the p["bgn"] frames nearest the frame (as many before as after it, itself
+        left out). The details have a line of text for the page and any warnings: settings that differ between the frames used or from the frame
+        shown, a saturated background. FileNotFoundError for a run that is not there."""
+        np, _ = _numpy()
+        run = q.get("run", "")
+        names = self._frame_names(run)
+        if not names:
+            raise FileNotFoundError("{} has no frames".format(run))
+        index = _int(q, "index", 0, 0, len(names) - 1)
+        local = p["bgmode"] == "local"
+        picked = reconstruct.nearest_indices(len(names), index, p["bgn"]) if local else reconstruct.spread_indices(len(names), p["bgn"])
+        key = (run, p["bgmode"], index if local else None, p["bgn"], p["bgstat"], len(names), names[-1])
+        hit = self._bgs.get(key)
+        if hit is None:
+            frames, seen = [], {k: set() for k in BG_COMPARED}
+            for i in picked:
+                try:
+                    frames.append(self._frame_pixels(run, names[i]))
+                except (OSError, ValueError):
+                    continue                                   # a frame that cannot be read is left out
+                fields = frame_fields(self.root / run / names[i])
+                for k in BG_COMPARED:
+                    if k in fields:
+                        seen[k].add(fields[k])
+            if len(frames) < 2:
+                hit = (None, {"frames": len(frames), "meta": {}})
+            else:
+                image, det = reconstruct.background_from_frames(np, frames, p["bgstat"])
+                det.update(meta={k: sorted(v) for k, v in seen.items() if v})
+                hit = ((image, det["frames"], "{}:{}:{}:{}:{}".format(*key[:5])), det)
+            self._bgs[key] = hit
+            while len(self._bgs) > BG_CACHE:
+                self._bgs.popitem(last=False)
+        else:
+            self._bgs.move_to_end(key)
+        bg, det = hit
+        det, warn = dict(det), []
+        if bg is None:
+            det["text"] = "no background: {} has fewer than two {}readable frames".format(run, "other " if local else "")
+        else:
+            det["text"] = "{}, {} {}, {}, mean level {:.1f}".format(
+                "local" if local else "fixed", det["frames"], "nearest frames" if local else "frames spread over the run", det["stat"], det["level"])
+            target = frame_fields(self.root / run / names[index])
+            for k, values in det["meta"].items():
+                if len(values) > 1:
+                    warn.append("{} differs between the background's frames ({})".format(k, ", ".join(values)))
+                elif k in target and target[k] != values[0]:
+                    warn.append("{} is {} in the background and {} in this frame".format(k, values[0], target[k]))
+            if det["saturated_pct"] > 1.0:
+                warn.append("{:.1f} % of the background is saturated".format(det["saturated_pct"]))
+        det["warn"] = warn
+        return bg, det
+
     # -- the request --------------------------------------------------------------------------------------------
     def render(self, q):
         """(PNG bytes, details) for a plane request (query parameters as a dict of strings). PreviewUnavailable, Superseded,
@@ -252,6 +336,10 @@ class Service:
             if seq < self._newest.get(cid, 0):
                 raise Superseded()
             sid, name, frame, bg = self._source(q)
+            bginfo = None
+            if p["bgmode"] != "none" and p["bg"]:
+                bg, bginfo = self._background(q, p)
             rows, width, height, desc, d = self._renderer.render(sid, name, frame, bg, p)
             d["sensors"] = frame_sensors(self.root / sid[len("run:"):])
+            d["background"] = bginfo
             return png.encode_raw(width, height, rows, desc, 1), d

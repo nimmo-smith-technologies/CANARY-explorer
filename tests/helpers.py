@@ -38,3 +38,14 @@ def make_run(root, name, frames, width=64, height=48, description="refractive_in
         with open(os.path.join(path, fname), "wb") as f:
             f.write(tiff_bytes(pixels, width, height, description))
     return path
+
+
+def make_run_frames(root, name, frames, descriptions, width=64, height=48):
+    """A run folder with the given frames (each `width*height` bytes) and a metadata text for each; returns the path."""
+    path = os.path.join(root, name)
+    os.makedirs(path)
+    for i, (pixels, desc) in enumerate(zip(frames, descriptions)):
+        fname = "frame_20260101T0000{:02d}_000ms_{:06d}.tiff".format(i, i)
+        with open(os.path.join(path, fname), "wb") as f:
+            f.write(tiff_bytes(pixels, width, height, desc))
+    return path

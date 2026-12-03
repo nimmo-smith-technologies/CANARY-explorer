@@ -8,7 +8,9 @@
     GET /api/preview/info         JSON: availability, default settings, frame size
     GET /api/preview/frame        JSON: ?run=NAME[&index=N] the number of frames in a run and the name of frame N
     GET /api/preview/plane.png    the image of one plane (query: see reconstruct.parse); the frame's external pressure and temperature are in
-                                  the X-Pressure-Dbar and X-Temperature-C headers when it has them
+                                  the X-Pressure-Dbar and X-Temperature-C headers when it has them;
+                                  with bgmode=fixed|local (and bgn, bgstat) the frame is corrected by a background made from frames of its own
+                                  run, described in X-Background (and X-Background-Warn)
     GET /api/folder               JSON: the folder being explored ({"folder": path or null, "only": run name or null})
     GET /api/folders              JSON: ?path=ABSOLUTE_PATH (default: the home folder) the folders inside it, for choosing the data folder
     POST /api/folder              JSON {"path": ABSOLUTE_PATH}: explore that folder of runs (or run)
@@ -40,6 +42,16 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")
 MAX_BODY = 4096
 # (response header, key of Service.render's details["sensors"]): sent only for a frame that has the value
 SENSOR_HEADERS = (("X-Pressure-Dbar", "pressure_dbar"), ("X-Temperature-C", "temperature_c"))
+
+
+def background_headers(info):
+    """X-Background (what the background was made of) and X-Background-Warn (what may make it unsuitable) for a corrected frame."""
+    if not info:
+        return []
+    out = [("X-Background", info["text"])]
+    if info["warn"]:
+        out.append(("X-Background-Warn", "; ".join(info["warn"])))
+    return out
 
 
 def page():
@@ -111,7 +123,8 @@ def make_handler(service):
                         ("X-Lo", "%.6g" % d["lo"]), ("X-Hi", "%.6g" % d["hi"]), ("X-Cache", d["cache"]),
                         ("X-Source", d["source"]), ("X-View", d["view"]), ("X-Frame", "0"),
                         ("Server-Timing", "recon;dur=%.1f, scale;dur=%.1f" % (d["recon"] * 1e3, d["scale"] * 1e3))]
-                        + [(h, "%.6g" % d["sensors"][k]) for h, k in SENSOR_HEADERS if k in d["sensors"]])
+                        + [(h, "%.6g" % d["sensors"][k]) for h, k in SENSOR_HEADERS if k in d["sensors"]]
+                        + background_headers(d["background"]))
                 return self._json(404, {"ok": False, "error": "not found"})
             except Superseded:
                 return self._json(409, {"ok": False, "superseded": True})

@@ -37,6 +37,9 @@ LIMITS = {"pixel_um": (0.5, 50.0), "wavelength_nm": (200.0, 1500.0), "n": (1.0, 
 PLANE_CACHE = 6    # planes kept
 PLAN_CACHE = 4     # transformed holograms kept (full size and half size)
 SATURATED_LEVEL = 224   # a raw level at or above this is saturated (the camera clips at about 225)
+BG_FRAMES = 10     # frames used for a background made from the run (default)
+BG_MAX_FRAMES = 30     # the most that can be asked for (they are held in memory together)
+BG_BAND = 96       # rows of the frames' stack taken at a time when the middle value is found
 LUT_BITS = 4095    # levels between the contrast limits before the 8-bit curve (avoids banding in the dim end)
 
 
@@ -188,6 +191,13 @@ def parse(q, width, height):
     p["bgop"] = q.get("bgop", "sub")       # sub: frame - background, div: frame / background
     if p["bgop"] not in ("sub", "div"):
         raise ValueError("bgop must be sub or div")
+    p["bgmode"] = q.get("bgmode", "none")                   # the background of a stored frame, made from frames of its own run: none, fixed (spread over the run) or local (the nearest frames)
+    if p["bgmode"] not in ("none", "fixed", "local"):
+        raise ValueError("bgmode must be none, fixed or local")
+    p["bgn"] = _int(q, "bgn", BG_FRAMES, 2, BG_MAX_FRAMES)  # from this many frames
+    p["bgstat"] = q.get("bgstat", "median")                 # the middle value of each pixel, or the mean
+    if p["bgstat"] not in ("median", "mean"):
+        raise ValueError("bgstat must be median or mean")
     p["static"] = q.get("mode") == "static"
     if p["static"]:
         p["lo"], p["hi"] = _num(q, "lo", 0, -1e30, 1e30), _num(q, "hi", 0, -1e30, 1e30)
@@ -201,6 +211,36 @@ def corrected(np, frame, background, op, keep_mean=False):
         return frame / np.maximum(background, np.float32(1.0))
     out = frame - background
     return out + np.float32(background.mean()) if keep_mean else out
+
+
+def nearest_indices(count, i, n):
+    """The n frames nearest frame i of count (i itself left out), as many before it as after it where there are, in time order."""
+    order = sorted((j for j in range(count) if j != i), key=lambda j: (abs(j - i), j))
+    return sorted(order[:n])
+
+
+def spread_indices(count, n):
+    """n indices spread evenly over range(count), first and last included (all of them when count <= n)."""
+    if count <= n:
+        return list(range(count))
+    return sorted({int(round(i * (count - 1) / (n - 1))) for i in range(n)})
+
+
+def background_from_frames(np, frames, stat="median"):
+    """(background as float32, details) from two or more frames of the same size (2-D uint8 arrays): each pixel's middle value over the frames
+    ("median", so that a particle in a few frames leaves no trace) or its mean. `details` has the number of frames, the statistic, the mean level
+    of the background, the percentage of its pixels that are saturated, and the lowest and highest mean level of the frames."""
+    n = len(frames)
+    if n < 2:
+        raise ValueError("a background needs at least two frames")
+    stack = np.stack(frames)
+    out = np.empty(stack.shape[1:], np.float32)
+    for a in range(0, stack.shape[1], BG_BAND):         # in bands of rows, so that the middle values need no second copy of the whole stack
+        band = stack[:, a:a + BG_BAND]
+        out[a:a + BG_BAND] = np.median(band, axis=0) if stat == "median" else band.mean(axis=0, dtype=np.float32)
+    levels = stack.mean(axis=(1, 2))
+    return out, {"frames": n, "stat": stat, "level": float(out.mean()), "saturated_pct": float((out >= SATURATED_LEVEL).mean() * 100.0),
+                 "level_min": float(levels.min()), "level_max": float(levels.max())}
 
 
 class PlaneRenderer:
@@ -235,7 +275,7 @@ class PlaneRenderer:
 
     def render(self, sid, name, frame, bg, p):
         """(rows, width, height, description, details) for one request. `sid` identifies the frame (and its background) for the caches, `name`
-        is the source's display name, `bg` is (mean image, frames) or None, `p` is parse()'s result. `rows` is the picture as 8-bit pixels, each row
+        is the source's display name, `bg` is (mean image, frames[, identifier of the background]) or None, `p` is parse()'s result. `rows` is the picture as 8-bit pixels, each row
         preceded by a PNG filter byte (0), for png.encode_raw; `details` has the times of the reconstruction, the scaling and the rows, whether the plane
         came from the cache, the contrast limits used, the source's name and the view."""
         np, _ = _numpy()
@@ -244,7 +284,7 @@ class PlaneRenderer:
         if view == "preview":
             image, tag = frame, ""
             if bg is not None and p["bg"]:
-                image, tag = corrected(np, frame, bg[0], p["bgop"], keep_mean=True), "|bg{}{}".format(p["bgop"], bg[1])
+                image, tag = corrected(np, frame, bg[0], p["bgop"], keep_mean=True), "|bg{}{}".format(p["bgop"], bg[2] if len(bg) > 2 else bg[1])
             key, plan = self._plan(sid + tag, image, p)
             pkey = (key, round(p["z"], 5))
             hit = pkey in self.planes
@@ -260,6 +300,10 @@ class PlaneRenderer:
                 if bg is None:
                     raise ValueError("no background has been recorded yet")
                 plane = corrected(np, frame, bg[0], p["bgop"])
+            elif bg is not None and p["bg"]:                # the raw view with a background: the same grey range (the background's mean level is kept), no contrast stretch
+                plane = corrected(np, frame, bg[0], p["bgop"], keep_mean=p["bgop"] == "sub")
+                if p["bgop"] == "div":
+                    plane = plane * np.float32(bg[0].mean())
             else:
                 plane = frame
         t1 = time.perf_counter()
@@ -271,7 +315,8 @@ class PlaneRenderer:
         w -= w % ds
         h -= h % ds
         crop = plane[y:y + h, x:x + w]
-        top = crop                                                           # the largest value in each output pixel (for the raw view's saturation mark)
+        sat = frame[y:y + h, x:x + w] if view == "raw" else crop             # the camera's own values, for the raw view's saturation mark (the background does not move it)
+        top = sat                                                            # the largest value in each output pixel
         if ds > 1:                                                           # block mean as a sum of strided views
             acc = np.zeros((h // ds, w // ds), np.float32)
             top = np.zeros((h // ds, w // ds), np.float32) if view == "raw" else None
@@ -279,7 +324,7 @@ class PlaneRenderer:
                 for dx in range(ds):
                     acc += crop[dy::ds, dx::ds]
                     if top is not None:
-                        np.maximum(top, crop[dy::ds, dx::ds], out=top)
+                        np.maximum(top, sat[dy::ds, dx::ds], out=top)
             acc *= np.float32(1.0 / (ds * ds))
             crop = acc
         if view == "raw":                                   # the camera's own 8-bit values, no contrast or curve
