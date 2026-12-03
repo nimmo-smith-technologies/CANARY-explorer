@@ -21,7 +21,8 @@ python -m canary_explorer.cli <folder>     # from src/, with numpy and scipy ins
 ```
 
 `canary-explorer <folder>` (a folder of runs, or one run) serves the viewer on 127.0.0.1 and opens it in the browser. Without a folder, the page
-asks for one (Choose folder); Quit stops the program. The tests are
+asks for one (Choose folder); Quit stops the program. The offline release for
+one operating system is built with `python tools/build_release.py` (Python 3.12 or later; see docs/DESIGN-release-file.md). The tests are
 `python -m unittest discover tests`; the comparison with PyOPIA needs `pip install .[test]`.
 
 ## Licence
