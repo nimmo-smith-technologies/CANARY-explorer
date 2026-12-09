@@ -41,7 +41,7 @@ README = """CANARY-explorer {version} for {target}
 Starting
   {start}
   A browser tab opens. Choose the folder of runs (or one run) when asked. Quit, at the top right of the page, stops the program.
-  Nothing is installed, no network is used, and the program does not change the data.
+  Nothing is installed and the program does not change the data. It needs no network; only the documentation links of the Process tab open pages on the web.
 
 Checking the file
   Compare the SHA-256 of the zip with the line for it in SHA256SUMS ({check}).
