@@ -147,7 +147,8 @@ class ZipTests(unittest.TestCase):
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(n.startswith("CANARY-explorer/") for n in names))
                 exe = z.getinfo("CANARY-explorer/bin/python3.13")
-                self.assertTrue(stat.S_IMODE(exe.external_attr >> 16) & stat.S_IXUSR)
+                if os.name != "nt":                  # Windows files have no execute bit; the Windows release is built on Windows
+                    self.assertTrue(stat.S_IMODE(exe.external_attr >> 16) & stat.S_IXUSR)
                 link = z.getinfo("CANARY-explorer/bin/python3")
                 self.assertTrue(stat.S_ISLNK(link.external_attr >> 16))
                 self.assertEqual(z.read(link), b"python3.13")
