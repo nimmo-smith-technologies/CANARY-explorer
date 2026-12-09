@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
 # Design note: the offline release file for laptops
 
-Status: decisions below settled by the owner on 2026-12-02; not yet built.
+Status: decisions below settled by the owner on 2026-12-02; built (tools/build_release.py, built and run by CI for the three systems).
 
 ## Purpose
 
@@ -97,8 +97,9 @@ licence files stay), except that `profiles/` is replaced by an index that locks 
 instrument profile (hologram settings, and the file-name pattern of the instrument's frames). The server serves the folder at `/process/`
 (read-only, no links, nothing outside the folder) and the tab shows it in a frame, loaded the first time the tab is opened.
 
-Until pyopia-web has a published release, `--process` takes a local build for trials only. When a release exists, its zip and sha256 go in
-`tools/release-inputs.json` under `process`, and every release then includes it, checked like the other inputs. A release built without a
+The pinned release is pyopia-web v0.1.1 (pyopia-nst 2.20.0.6): its zip and sha256 are in `tools/release-inputs.json` under `process`, checked like
+the other inputs, and every release includes it. `--process` still takes another zip or build folder, for trials. SOURCE.txt in the release
+names the pyopia-web tag and says where its licences are (`process/LICENSE`, `process/THIRD_PARTY_LICENSES.md`). A release built without a
 pyopia-web build still works; the Process tab then says it is not part of the copy.
 
 ## Not in this note

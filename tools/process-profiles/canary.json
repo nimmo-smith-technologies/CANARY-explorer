@@ -2,6 +2,7 @@
   "kind": "instrument",
   "id": "canary",
   "label": "CANARY",
+  "button": "Use CANARY settings",
   "note": "Holograms from the CANARY instrument. The pixel size is recorded in each frame; the depth range and offset are set in Settings.",
   "settings": {
     "instrument.kind": "holo"

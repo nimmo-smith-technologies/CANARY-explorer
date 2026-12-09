@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -183,6 +184,17 @@ def add_process(top, source, inputs, cache):
     return prepare_process.prepare(source, top / "process")
 
 
+def process_source(web):
+    """The lines of SOURCE.txt about the pyopia-web build in process/ (none without one): where its source is, and where its licences are."""
+    if not web:
+        return ""
+    version = str(web.get("pyopia_web", ""))
+    where = "tag v{}".format(version) if re.fullmatch(r"\d+\.\d+\.\d+", version) else "the commit named {!r} in its version.json".format(version)
+    return ("The Process tab (process/) is pyopia-web {}, built from {} of https://github.com/nimmo-smith-technologies/pyopia-web (AGPL-3.0-or-later); "
+            "its licence and the licences of what it carries are process/LICENSE and process/THIRD_PARTY_LICENSES.md, its versions process/version.json.\n"
+            ).format(version, where)
+
+
 def assemble(target, out, cache, inputs=None, process=None):
     """The release folder for `target` in `out`; returns its path. `process` is a pyopia-web build to include (see add_process)."""
     inputs = inputs or load_inputs()
@@ -214,7 +226,7 @@ def assemble(target, out, cache, inputs=None, process=None):
     (top / "SOURCE.txt").write_text(
         "CANARY-explorer {} was built from commit {}{} of https://github.com/nimmo-smith-technologies/CANARY-explorer.\n"
         "The source is the app/ folder and the repository at that commit; Python, numpy and scipy carry their own licences inside runtime/.\n"
-        .format(version, commit, " (with uncommitted changes)" if dirty else ""), encoding="utf-8")
+        .format(version, commit, " (with uncommitted changes)" if dirty else "") + process_source(web), encoding="utf-8")
     (top / "version.json").write_text(json.dumps({
         "name": NAME, "version": version, "target": target, "source_commit": commit, "source_dirty": dirty,
         "python": inputs["python"], "wheels": {w["name"]: w["sha256"] for w in spec["wheels"]},

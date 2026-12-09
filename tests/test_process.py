@@ -121,6 +121,7 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(index["instruments"], ["canary.json"])
         profile = json.loads((pp.PROFILES / "canary.json").read_text())
         self.assertEqual((profile["kind"], profile["settings"]["instrument.kind"]), ("instrument", "holo"))
+        self.assertTrue(isinstance(profile["button"], str) and 1 <= len(profile["button"]) <= 40)    # outside that, pyopia-web rejects the whole profile
         entry = profile["filenames"][0]
         rx = re.compile(entry["pattern"].replace("(?<", "(?P<"), re.I)
         m = rx.match("frame_20260101T000102_345ms_000007.tiff")

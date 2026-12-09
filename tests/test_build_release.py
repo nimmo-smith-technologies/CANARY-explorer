@@ -163,6 +163,24 @@ class ZipTests(unittest.TestCase):
             self.assertTrue(re.match(r"^[0-9a-f]{64}  r\.zip\n$", line))
 
 
+class SourceTextTests(unittest.TestCase):
+    def test_the_source_text_names_the_pyopia_web_release_only_when_there_is_one(self):
+        self.assertEqual(br.process_source(None), "")
+        text = br.process_source({"pyopia_web": "0.1.0"})
+        self.assertIn("pyopia-web 0.1.0", text)
+        self.assertIn("tag v0.1.0 of https://github.com/nimmo-smith-technologies/pyopia-web", text)
+        self.assertIn("process/THIRD_PARTY_LICENSES.md", text)
+        self.assertNotIn("tag v", br.process_source({"pyopia_web": "6928a12-dirty"}))     # a trial build has no tag to name
+
+
+class PinnedInputTests(unittest.TestCase):
+    def test_the_pinned_pyopia_web_release_has_a_url_and_a_sha256(self):
+        pin = br.load_inputs()["process"]
+        self.assertIsNotNone(pin)
+        self.assertTrue(pin["url"].startswith("https://github.com/nimmo-smith-technologies/pyopia-web/releases/download/v"))
+        self.assertRegex(pin["sha256"], r"^[0-9a-f]{64}$")
+
+
 class LauncherTests(unittest.TestCase):
     def test_launchers_start_the_bundled_python_with_the_app(self):
         for system, (name, text) in br.LAUNCHERS.items():

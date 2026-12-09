@@ -23,7 +23,7 @@ python -m canary_explorer.cli <folder>     # from src/, with numpy and scipy ins
 `canary-explorer <folder>` (a folder of runs, or one run) serves the viewer on 127.0.0.1 and opens it in the browser. Without a folder, the page
 asks for one (Choose folder); Quit stops the program. The Process tab shows the pyopia-web build in `process/` (beside the program), locked to holograms with a CANARY
 profile; `python tools/prepare_process.py <pyopia-web zip or build folder>` puts a build there, and `tools/build_release.py --process <same>` includes it in a
-release. The offline release for
+release (without `--process`, a release includes the pyopia-web release pinned in `tools/release-inputs.json`). The offline release for
 one operating system is built with `python tools/build_release.py` (Python 3.12 or later; see docs/DESIGN-release-file.md). The tests are
 `python -m unittest discover tests`; the comparison with PyOPIA needs `pip install .[test]`.
 
