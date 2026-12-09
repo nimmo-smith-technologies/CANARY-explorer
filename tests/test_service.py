@@ -36,8 +36,22 @@ class ServiceTests(unittest.TestCase):
         runs = self.svc.runs()["runs"]
         self.assertEqual([r["name"] for r in runs], ["empty", "20260102T000000", "20260101T000000"])
         self.assertEqual([r["frames"] for r in runs], [0, 2, 3])
-        self.assertEqual(runs[2]["aux"], {"station_id": "S", "note": "n", "refractive_index": 1.34})
-        self.assertEqual(runs[1]["aux"], {"station_id": "", "note": "", "refractive_index": None})
+        self.assertEqual(runs[2]["aux"], {"station_id": "S", "note": "n", "refractive_index": 1.34,
+                                             "path_length_mm": None, "offset_mm": None})
+        self.assertEqual(runs[1]["aux"], {"station_id": "", "note": "", "refractive_index": None, "path_length_mm": None, "offset_mm": None})
+
+    def test_path_length_and_offset_are_numbers_or_none(self):
+        for text, path_length, offset in (
+                ("refractive_index=1.34;path_length_mm=13.05;offset_mm=12.4;", 13.05, 12.4),
+                ("path_length_mm=50;station_id=S", 50.0, None),            # older frames, or no offset saved: left out
+                ("path_length_mm=NA;offset_mm=abc", None, None),           # a value that is not a number is not carried
+                ("", None, None)):
+            with self.subTest(text=text):
+                tmp = tempfile.TemporaryDirectory()
+                self.addCleanup(tmp.cleanup)
+                helpers.make_run(tmp.name, "20260103T000000", 1, description=text)
+                run = Service(tmp.name, width=W, height=H, fft_workers=1).runs()["runs"][0]
+                self.assertEqual((run["aux"]["path_length_mm"], run["aux"]["offset_mm"]), (path_length, offset))
 
     def test_frame_info(self):
         self.assertEqual(self.svc.frame_info("20260101T000000"), {"run": "20260101T000000", "count": 3})
@@ -75,6 +89,17 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(d["cache"], "miss")
         _, d = self.svc.render({"src": "run", "run": "20260101T000000", "index": "0", "z": "10", "gamma": "0.8"})
         self.assertEqual(d["cache"], "hit")
+
+    def test_the_zero_order_notch_is_off_by_default_and_checked(self):
+        q = {"src": "run", "run": "20260101T000000", "index": "0", "z": "10"}
+        plain, _ = self.svc.render(q)
+        same, _ = self.svc.render(dict(q, zero_width="0", zero_keep="0.5"))     # width 0: the first row and column only, whatever the keep
+        self.assertEqual(same, plain)
+        notched, _ = self.svc.render(dict(q, zero_width="6", zero_keep="0"))
+        self.assertNotEqual(notched, plain)
+        for bad in ({"zero_width": "201"}, {"zero_width": "-1"}, {"zero_keep": "1.5"}, {"zero_width": "x"}):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                self.svc.render(dict(q, **bad))
 
     def test_sensors_come_from_the_frame_metadata(self):
         for desc, expected in ((BOTH, {"temperature_c": 4.25, "pressure_dbar": 12.345}), (ONE_NA, {"pressure_dbar": 7.0}), (NONE, {})):

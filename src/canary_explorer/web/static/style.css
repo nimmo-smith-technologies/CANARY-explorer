@@ -56,6 +56,11 @@ button.secondary { min-height: 40px; padding: 0 16px; background: transparent; c
 button.secondary:hover:not(:disabled) { background: var(--line); }
 a.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; font-weight: 700; color: var(--accent-text); background: var(--accent); border-radius: 8px; text-decoration: none; }
 a.btn:hover { background: var(--accent-hover); }
+input[type=file] { font: inherit; }
+input[type=file]::file-selector-button { min-height: 40px; padding: 0 16px; margin-right: 10px; font: inherit; font-weight: 600; color: var(--text); background: transparent;
+  border: 1px solid var(--muted); border-radius: 8px; cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: var(--line); }
+a.linkbtn { margin-left: 6px; color: var(--heading); font-weight: 600; }
 button.linkbtn { min-height: 0; padding: 0; margin-left: 6px; background: none; border: 0; color: var(--heading);
   font-weight: 600; text-decoration: underline; cursor: pointer; }
 button.linkbtn:hover:not(:disabled) { background: none; opacity: 0.8; }
@@ -92,18 +97,21 @@ footer p { margin: 0; }
 #raterates label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 #raterates input { width: 20px; height: 20px; }
 #raterates .est { color: var(--muted); font-size: 0.85rem; }
-#ratenote, #bootnote, #auxnote, #auxindexnote, #optlimits { margin: 0 0 10px; color: var(--muted); }
+#ratenote, #bootnote, #auxnote, #auxindexnote, #auxpathnote, #optlimits { margin: 0 0 10px; color: var(--muted); }
 #ratemsg, #auxmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #ratemsg.bad, #auxmsg.bad { color: var(--bad); }
-#acqcard #sampling { margin: 0 0 10px; }
+#acqcard #sampling, #acqcard #capacity { margin: 0 0 10px; }
+#acqcard h3 { margin: 0 0 8px; font-size: 1em; }
 #acqnote { margin: 0 0 10px; color: var(--muted); }
 #acqmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #acqmsg.bad { color: var(--bad); }
 #auxcard p:has(input[type=text]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }
-#auxcard label { min-width: 5.5em; }
+#auxcard label { min-width: 9.5em; }
 #deletecard label { display: inline-block; min-width: 3.2em; margin-right: 0.4em; }
-#auxcard #auxindex { font: inherit; width: 6.5em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
-#auxcard p:has(#auxindex) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; }
+#auxcard input[type=number], #auxcard select { font: inherit; width: 7em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
+#auxcard p:has(input[type=number]), #auxcard p:has(select) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; }
+#zipset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#zipset input[type=number] { font: inherit; width: 7em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #auxcard input[type=text] { font: inherit; flex: 1 1 14em; max-width: 28em; padding: 6px 8px; color: var(--text); background: var(--card); border: 1px solid var(--muted); border-radius: 6px; }
 #bootmsg { margin: 10px 0 0; color: var(--muted); min-height: 1.4em; }
 #bootmsg.bad { color: var(--bad); }

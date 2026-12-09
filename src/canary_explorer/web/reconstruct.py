@@ -28,11 +28,11 @@ EXTRA_LIB = None
 
 # Reconstruction settings shown in the page. The pixel size is the OV9281's; the wavelength is the laser's as drawn in
 # docs/diagrams/power-usb-architecture.drawio; the refractive index is that of water. The offset (air-equivalent
-# distance from the sensor to the front of the sample volume) is NOT known yet: 0 is a placeholder until it is
-# measured or taken from the housing, and it can be set in the page.
+# distance from the sensor to the front of the sample volume) is 0 until it has been measured (the Offset page, offset.py)
+# or set in the page.
 DEFAULTS = {"pixel_um": 3.0, "wavelength_nm": 660.0, "n": 1.33, "offset_mm": 0.0,
-            "zmin": 0.0, "zmax": 50.0, "zstep": 0.5}
-LIMITS = {"pixel_um": (0.5, 50.0), "wavelength_nm": (200.0, 1500.0), "n": (1.0, 2.0), "offset_mm": (0.0, 1000.0),
+            "zmin": 0.0, "zmax": 50.0, "zstep": 0.5, "zero_width": 0, "zero_keep": 0.0}
+LIMITS = {"pixel_um": (0.5, 50.0), "wavelength_nm": (200.0, 1500.0), "n": (1.0, 2.0), "offset_mm": (0.0, 1000.0), "zero_width": (0, 200), "zero_keep": (0.0, 1.0),
           "z": (-1000.0, 2000.0), "clip": (0.0, 20.0), "gamma": (0.1, 5.0)}
 PLANE_CACHE = 6    # planes kept
 PLAN_CACHE = 4     # transformed holograms kept (full size and half size)
@@ -98,11 +98,20 @@ def read_tiff_gray8(path, width, height):
     return np.frombuffer(data, np.uint8).reshape(height, width)
 
 
+def notch(np, count, n, width, keep):
+    """The gain, float32, for the first `count` frequency bins of an axis of `n` bins: `keep` (0 to 1) at zero frequency, rising on a raised cosine to 1
+    at `width` bins from it (the negative frequencies mirror the positive, so bin i is |i| = min(i, n - i) bins from zero)."""
+    i = np.arange(count)
+    k = np.minimum(i, n - i).astype(np.float64)
+    rise = 0.5 * (1.0 - np.cos(np.pi * np.minimum(k / width, 1.0)))
+    return (keep + (1.0 - keep) * rise).astype(np.float32)
+
+
 class Plan:
     """The transformed hologram and the phase arrays for one set of settings; plane(z) is then one cosine,
     one product and one inverse FFT."""
 
-    def __init__(self, frame, pixel_um, wavelength_nm, n, offset_mm, fft_workers=4):
+    def __init__(self, frame, pixel_um, wavelength_nm, n, offset_mm, fft_workers=4, zero_width=0, zero_keep=0.0):
         np, fft = _numpy()
         h, w = frame.shape
         if h % 2 or w % 2:
@@ -121,8 +130,15 @@ class Plan:
         self.p0 = f2 * (offset_mm * 1e-3) / two_k          # phase at z = 0
         self.dp = f2 * (1e-3 / n) / two_k                   # phase per mm of depth
         spectrum = fft.rfft2(im, workers=fft_workers).astype(np.complex64)
-        spectrum[:, 0] = 0                                   # PyOPIA's forward filter 2: zero first row and column
-        spectrum[0, :] = 0
+        if zero_width > 0:
+            # a notch round the zero-order frequencies instead of a single row and column (see notch()): a large object that is long in one direction
+            # has a broad, sharp-edged profile, which rings along the other direction's zero-frequency line as a smear beyond the object
+            spectrum *= notch(np, h, h, zero_width, zero_keep)[:, None]
+            spectrum *= notch(np, w // 2 + 1, w, zero_width, zero_keep)[None, :]
+            spectrum[0, 0] = 0                               # the mean is always removed
+        else:
+            spectrum[:, 0] = 0                               # PyOPIA's forward filter 2: zero first row and column
+            spectrum[0, :] = 0
         self.spectrum = spectrum
 
     def plane(self, z_mm):
@@ -175,7 +191,8 @@ def _int(q, key, default, lo, hi):
 def parse(q, width, height):
     """A request's settings, checked (width and height are the frame's size, the default region). ValueError (with a message for the page)
     for anything out of range."""
-    p = {k: _num(q, k, DEFAULTS[k], *LIMITS[k]) for k in ("pixel_um", "wavelength_nm", "n", "offset_mm")}
+    p = {k: _num(q, k, DEFAULTS[k], *LIMITS[k]) for k in ("pixel_um", "wavelength_nm", "n", "offset_mm", "zero_keep")}
+    p["zero_width"] = _int(q, "zero_width", DEFAULTS["zero_width"], *LIMITS["zero_width"])     # the notch round the zero-order frequencies: width in bins (0: the first row and column only), and the fraction kept at zero frequency
     p["z"] = _num(q, "z", 0.0, *LIMITS["z"])
     p["proc"] = 2 if q.get("proc") == "2" else 1
     p["x"], p["y"] = _int(q, "x", 0, 0, 100000), _int(q, "y", 0, 0, 100000)
@@ -259,13 +276,14 @@ class PlaneRenderer:
 
     def _plan(self, sid, frame, p):
         np, _ = _numpy()
-        key = (sid, p["pixel_um"], p["wavelength_nm"], p["n"], p["offset_mm"], p["proc"])
+        key = (sid, p["pixel_um"], p["wavelength_nm"], p["n"], p["offset_mm"], p["proc"], p["zero_width"], p["zero_keep"])
         plan = self.plans.get(key)
         if plan is None:
             if p["proc"] == 2:                  # the hologram binned 2 x 2 before processing: about 4 x less work
                 h, w = frame.shape
                 frame = frame.astype(np.float64).reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3))
-            plan = Plan(frame, p["pixel_um"] * p["proc"], p["wavelength_nm"], p["n"], p["offset_mm"], self.fft_workers)
+            plan = Plan(frame, p["pixel_um"] * p["proc"], p["wavelength_nm"], p["n"], p["offset_mm"], self.fft_workers,
+                        p["zero_width"], p["zero_keep"])
             self.plans[key] = plan
             while len(self.plans) > PLAN_CACHE:
                 self.plans.popitem(last=False)

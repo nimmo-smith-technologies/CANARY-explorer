@@ -14,17 +14,17 @@ instrument's Preview page. This repository carries a copy, kept in step by a one
 
 ## Status
 
-Synced from CANARY commit `20125ef` (main) and again from `6c4851c` and `0b85a92`, by `python tools/sync.py <CANARY checkout>`. The script refuses a source with
+Synced from CANARY commit `20125ef` (main) and again from `6c4851c`, `0b85a92` and `b1aa19d` (the table has the last commit that changed each file), by `python tools/sync.py <CANARY checkout>`. The script refuses a source with
 uncommitted changes in the synced files, copies them, applies the differences below and prints the commit for the table.
 
 | Synced file (CANARY path under `src/canary/web/`) | Here (under `src/canary_explorer/web/`) | Source commit |
 |---|---|---|
-| `reconstruct.py` | `reconstruct.py` | `0b85a92` |
-| `png.py` | `png.py` | `20125ef` |
-| `static/preview.js` | `static/preview.js` | `0b85a92` |
-| `static/preview.css` | `static/preview.css` | `20125ef` |
-| `static/style.css` | `static/style.css` | `20125ef` |
-| `static/preview.html`, between the `viewer:begin` and `viewer:end` comments | `static/viewer.html` | `0b85a92` |
+| `reconstruct.py` | `reconstruct.py` | `9c72334` |
+| `png.py` | `png.py` | `268c55f` |
+| `static/preview.js` | `static/preview.js` | `9e01dce` |
+| `static/preview.css` | `static/preview.css` | `809fb71` |
+| `static/style.css` | `static/style.css` | `3ee792c` |
+| `static/preview.html`, between the `viewer:begin` and `viewer:end` comments | `static/viewer.html` | `3ee792c` |
 
 Not synced, and written here: `service.py` and `server.py` (the runs, frames and planes behind the API of the Preview page), `static/shell.css`, `static/shim.js`
 (the `$`, `brand` and `auxText` that `preview.js` takes from the instrument's `common.js`), `static/shell.html` (the page with the
@@ -45,3 +45,8 @@ Explore and Process tabs), `static/folder.js` (choosing the folder, and Quit), `
 The Explore tab reconstructs a plane as PyOPIA does: the hologram divided by its mean, the half spectrum with PyOPIA's forward
 filter 2 (zero first row and column), the kernel phase at depth `z / n + offset`, and the squared real part of the field. A test
 compares the plane with PyOPIA's own `Kernel` and `forward_transform`.
+
+The zero-order notch (`zero_width` in bins, 0 to 200, and `zero_keep`, 0 to 1) replaces the first row and column with a raised-cosine gain round the
+zero frequencies when `zero_width` is above 0; at 0 (the default) the plane is as described above. `offset_mm` in a frame's metadata is the
+air-equivalent distance from the sensor to the outside face of the camera window, and `path_length_mm` the path length chosen when the run started;
+the viewer takes both from the run, and a frame without them leaves the defaults.

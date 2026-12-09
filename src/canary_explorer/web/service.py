@@ -19,6 +19,7 @@ WIDTH, HEIGHT = 1280, 720          # the frame of the instrument
 FRAME_RE = re.compile(r"^frame_(\d{8}T\d{6})_(\d{3})ms_(\d{6})\.tiff$")
 RUN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 AUX_KEYS = ("station_id", "note")
+AUX_NUMBERS = ("refractive_index", "path_length_mm", "offset_mm")     # numbers a run's frames may carry (left out of a frame that has none)
 FRAME_CACHE = 3
 NAME_CACHE = 2
 BG_CACHE = 3           # backgrounds kept (one is 3.7 MB)
@@ -65,14 +66,20 @@ def frame_fields(path):
     return out
 
 
+def empty_aux():
+    return dict(dict.fromkeys(AUX_KEYS, ""), **dict.fromkeys(AUX_NUMBERS))
+
+
 def frame_aux(path):
-    """{"station_id": text, "note": text, "refractive_index": number or None} from a frame's metadata."""
-    out = dict(dict.fromkeys(AUX_KEYS, ""), refractive_index=None)
+    """{"station_id": text, "note": text, "refractive_index": number, "path_length_mm": number, "offset_mm": number} from a frame's metadata (an
+    empty string, or None for a number, for one the frame does not carry or whose value is not a number). offset_mm is the air-equivalent distance
+    from the sensor to the outside face of the camera window; path_length_mm is the path length chosen when the run started."""
+    out = empty_aux()
     for part in frame_description(path).split(";"):
         key, _, value = part.partition("=")
         if key in AUX_KEYS:
             out[key] = value
-        elif key == "refractive_index":
+        elif key in AUX_NUMBERS:
             try:
                 out[key] = float(value)
             except ValueError:
@@ -200,7 +207,7 @@ class Service:
                 continue
             names = self._frame_names(e.name)
             out.append({"name": e.name, "frames": len(names),
-                        "aux": frame_aux(self.root / e.name / names[0]) if names else dict(dict.fromkeys(AUX_KEYS, ""), refractive_index=None)})
+                        "aux": frame_aux(self.root / e.name / names[0]) if names else empty_aux()})
         out.sort(key=lambda r: r["name"], reverse=True)
         return {"runs": out}
 

@@ -3,6 +3,8 @@
 "use strict";
 const runAux = {};          // run name -> its refractive index, station ID and note as text (from the run list)
 const runN = {};            // run name -> the refractive index its frames carry (a number), if they carry one
+const runOffset = {};       // run name -> the offset (mm) its frames carry, if they carry one
+const runPath = {};         // run name -> the path length (mm) its frames carry, if they carry one
 
 // The viewer of the reconstruction preview page (issue #40): one hologram, one plane at a time, on request, from a run of recorded frames.
 // This file is the viewer core and is shared with the CANARY-explorer repository (see SYNC.md there): the instrument-only parts (the live camera,
@@ -21,6 +23,8 @@ const runN = {};            // run name -> the refractive index its frames carry
 //   saveTag(q)                 extra parts for the name of a saved view (an array of strings)
 //   updateControls()           show and hide application-specific controls for the current source
 //   sourceIndex()              the refractive index that the current source carries, or undefined to leave it to the viewer
+//   sourceOffset()             the offset (mm) that the current source carries, or undefined to leave it to the viewer
+//   sourcePath()               the path length (mm) that the current source carries, or undefined to leave it to the viewer
 //   addSources(select)         add application-specific entries to the source list (before the runs)
 //   preferSource(options, keep)  the entry to select after the list is rebuilt (the values of the options and the one chosen before)
 //   leaveSource(next)          called (and awaited) before another source is chosen
@@ -34,9 +38,9 @@ const cv = $("cv");
 const ctx = cv.getContext("2d");
 const SETTLE_MS = 150;
 const CFG_KEY = "canary.preview.cfg";
-const CFG_FIELDS = { pixel_um: "pix", wavelength_nm: "wl", n: "nidx", offset_mm: "offset", zmin: "zmin", zmax: "zmax", zstep: "zstep" };
+const CFG_FIELDS = { pixel_um: "pix", wavelength_nm: "wl", n: "nidx", offset_mm: "offset", zmin: "zmin", zmax: "zmax", zstep: "zstep", zero_width: "zwid", zero_keep: "zkeep" };
 const CFG_LIMITS = { pixel_um: [0.5, 50], wavelength_nm: [200, 1500], n: [1, 2], offset_mm: [0, 1000], zmin: [-1000, 2000],
-                     zmax: [-1000, 2000], zstep: [0.1, 1000] };
+                     zmax: [-1000, 2000], zstep: [0.1, 1000], zero_width: [0, 200], zero_keep: [0, 1] };
 // this connection's id: the server drops a request once a newer one from the same connection has arrived, and the live
 // camera belongs to one connection. It is kept for the tab, so a reload is the same connection.
 let cid = null;
@@ -48,7 +52,7 @@ if (!cid) {
 
 let info = null, W = 1280, H = 720, cfg = {};
 let src = { kind: "none" };  // or { kind: "run", run, count, index }; an application with other kinds of source (the instrument's live camera) sets them through ext
-let viewMode = "preview";  // raw (the camera's own image) or preview (the reconstruction)
+let viewMode = "raw";  // raw (the camera's own image, quick to open) or preview (the reconstruction)
 const view = { x: 0, y: 0, zoom: 1 };  // top-left of the visible region and the zoom, in full-size pixels
 let cur = null;  // the image on screen: bitmap, region, depth, name and the request that made it
 let last = { lo: 0, hi: 1 };  // the signal limits the server used for the last image
@@ -109,6 +113,7 @@ function params() {
     src: src.kind, view: viewMode, bg: 1, bgop: "sub", z: $("z").value, x: r.x, y: r.y, w: r.w - r.w % ds, h: r.h - r.h % ds, ds, proc: low ? 2 : 1,
     mode: locked && lim ? "static" : "auto", clip: $("clip").value, gamma: $("gamma").value, inv: $("inv").checked ? 1 : 0,
     pixel_um: cfg.pixel_um, wavelength_nm: cfg.wavelength_nm, n: cfg.n, offset_mm: cfg.offset_mm,
+    zero_width: cfg.zero_width, zero_keep: cfg.zero_keep,
   });
   if (src.kind === "run") { q.set("run", src.run); q.set("index", src.index); }
   const bgv = $("bgsel").value;      // a background made from frames of the run (the live camera has its own)
@@ -435,7 +440,7 @@ $("gamma").oninput = () => { $("gamv").textContent = (+$("gamma").value).toFixed
 for (const [key, id] of Object.entries(CFG_FIELDS)) {
   $(id).onchange = () => {
     const v = parseFloat($(id).value), [lo, hi] = CFG_LIMITS[key];
-    cfg[key] = isNaN(v) ? cfg[key] : Math.min(hi, Math.max(lo, key === "zstep" ? Math.round(v * 100) / 100 : v));
+    cfg[key] = isNaN(v) ? cfg[key] : Math.min(hi, Math.max(lo, key === "zstep" ? Math.round(v * 100) / 100 : key === "zero_width" ? Math.round(v) : v));
     $(id).value = cfg[key];
     saveCfg();
     zrange();
@@ -450,10 +455,30 @@ function sourceIndex() {
   const n = ext.sourceIndex && ext.sourceIndex();
   return n === undefined ? null : n;
 }
+// the path length (the spine's gap) recorded with the source is the deepest plane: the depth slider goes down to it
+function sourcePath() {
+  if (src.kind === "run") return runPath[src.run];
+  const pl = ext.sourcePath && ext.sourcePath();
+  return pl === undefined ? null : pl;
+}
+function sourceOffset() {
+  if (src.kind === "run") return runOffset[src.run];
+  const o = ext.sourceOffset && ext.sourceOffset();
+  return o === undefined ? null : o;
+}
 function takeIndex() {
   const n = sourceIndex();
   if (typeof n === "number" && n >= 1 && n <= 2) { cfg.n = n; showCfg(); }
   else if (src.kind === "run") { cfg.n = info.defaults.n; showCfg(); }       // frames from before the index was recorded: the default, not the last run's
+  const pl = sourcePath();
+  if (typeof pl === "number" && pl >= CFG_LIMITS.zmax[0] && pl <= CFG_LIMITS.zmax[1]) cfg.zmax = pl;
+  else if (src.kind === "run") cfg.zmax = info.defaults.zmax;                // frames from before the path length was recorded: the default
+  const off = sourceOffset();
+  if (typeof off === "number" && off >= CFG_LIMITS.offset_mm[0] && off <= CFG_LIMITS.offset_mm[1]) cfg.offset_mm = off;
+  else if (src.kind === "run" || off === null) cfg.offset_mm = info.defaults.offset_mm;     // not measured when the frames were taken: the default
+  showCfg();
+  zrange();
+  if (+$("z").value > cfg.zmax) setZ(cfg.zmax);
 }
 function loadCfgDefaults() {
   cfg = Object.assign({}, info.defaults);
@@ -600,6 +625,8 @@ async function loadRuns() {
         if (!run.frames) continue;
         runAux[run.name] = auxText(run.aux);
         runN[run.name] = run.aux ? run.aux.refractive_index : null;
+        runPath[run.name] = run.aux ? run.aux.path_length_mm : null;
+        runOffset[run.name] = run.aux ? run.aux.offset_mm : null;
         const o = document.createElement("option");
         o.value = "run:" + run.name;
         o.textContent = `${run.name} (${run.frames.toLocaleString()} frames)`;
