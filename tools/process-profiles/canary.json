@@ -1,0 +1,12 @@
+{
+  "kind": "instrument",
+  "id": "canary",
+  "label": "CANARY",
+  "note": "Holograms from the CANARY instrument. The pixel size is recorded in each frame; the depth range and offset are set in Settings.",
+  "settings": {
+    "instrument.kind": "holo"
+  },
+  "filenames": [
+    { "pattern": "^frame_(?<date>\\d{8})T(?<time>\\d{6})_(?<ms>\\d{3})ms_\\d{6}\\.tiff?$", "time": "date+time+ms" }
+  ]
+}

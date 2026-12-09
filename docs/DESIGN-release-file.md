@@ -90,6 +90,17 @@ a detached signature on SHA256SUMS (for example minisign) can follow.
 Order of work: the server side (start without a folder, folder browser, Quit), then the build script for one OS, then CI for
 three, then the README of the release.
 
+## The Process tab in the release
+
+The release carries the pyopia-web build in `process/`, put there by `tools/prepare_process.py`: the build unmodified (its source link and
+licence files stay), except that `profiles/` is replaced by an index that locks the page to holograms (`"kinds": ["holo"]`) and a CANARY
+instrument profile (hologram settings, and the file-name pattern of the instrument's frames). The server serves the folder at `/process/`
+(read-only, no links, nothing outside the folder) and the tab shows it in a frame, loaded the first time the tab is opened.
+
+Until pyopia-web has a published release, `--process` takes a local build for trials only. When a release exists, its zip and sha256 go in
+`tools/release-inputs.json` under `process`, and every release then includes it, checked like the other inputs. A release built without a
+pyopia-web build still works; the Process tab then says it is not part of the copy.
+
 ## Not in this note
 
 LAN mode with an access token, the web edition, and the pyopia-web hand-off each get their own note.

@@ -13,7 +13,7 @@ from PyOPIA.
 
 ## Status
 
-Early development. The Explore tab works from a folder of runs; the Process tab is a placeholder until a released build of pyopia-web
+Early development. The Explore tab works from a folder of runs; the Process tab shows a pyopia-web build when one is in the process folder (see below), and says so when it is not
 is available. Not packaged for installation yet.
 
 ```
@@ -21,7 +21,9 @@ python -m canary_explorer.cli <folder>     # from src/, with numpy and scipy ins
 ```
 
 `canary-explorer <folder>` (a folder of runs, or one run) serves the viewer on 127.0.0.1 and opens it in the browser. Without a folder, the page
-asks for one (Choose folder); Quit stops the program. The offline release for
+asks for one (Choose folder); Quit stops the program. The Process tab shows the pyopia-web build in `process/` (beside the program), locked to holograms with a CANARY
+profile; `python tools/prepare_process.py <pyopia-web zip or build folder>` puts a build there, and `tools/build_release.py --process <same>` includes it in a
+release. The offline release for
 one operating system is built with `python tools/build_release.py` (Python 3.12 or later; see docs/DESIGN-release-file.md). The tests are
 `python -m unittest discover tests`; the comparison with PyOPIA needs `pip install .[test]`.
 

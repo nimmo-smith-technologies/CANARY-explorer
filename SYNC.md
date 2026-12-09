@@ -28,7 +28,7 @@ uncommitted changes in the synced files, copies them, applies the differences be
 
 Not synced, and written here: `service.py` and `server.py` (the runs, frames and planes behind the API of the Preview page), `static/shell.css`, `static/shim.js`
 (the `$`, `brand` and `auxText` that `preview.js` takes from the instrument's `common.js`), `static/shell.html` (the page with the
-Explore and Process tabs), `static/folder.js` (choosing the folder, and Quit), `cli.py` and `tools/sync.py`.
+Explore and Process tabs), `static/folder.js` (choosing the folder, and Quit), `static/process.js` (the Process tab), `cli.py` and `tools/sync.py`.
 
 ## Differences kept on purpose
 

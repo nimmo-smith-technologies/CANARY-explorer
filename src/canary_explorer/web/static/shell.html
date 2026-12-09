@@ -39,7 +39,8 @@
 <!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the server -->
 </main>
 <main class="wide" id="process" hidden>
-  <p class="notice" role="status">Processing with PyOPIA in the browser is not connected yet. It needs a released build of pyopia-web.</p>
+  <p class="notice" id="process-missing" role="status" hidden>Processing with PyOPIA in the browser is not part of this copy: it needs a build of pyopia-web in the process folder.</p>
+  <iframe id="process-frame" title="Process holograms with PyOPIA" hidden></iframe>
 </main>
 <footer>
   <p id="notice-text">CANARY&reg; is a registered trademark of Nimmo Smith Technologies Limited.</p>
@@ -47,5 +48,6 @@
 <script src="/shim.js"></script>
 <script src="/preview.js"></script>
 <script src="/folder.js"></script>
+<script src="/process.js"></script>
 </body>
 </html>

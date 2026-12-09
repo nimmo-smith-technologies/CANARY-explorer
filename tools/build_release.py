@@ -170,8 +170,20 @@ def package_version():
     return ns["__version__"]
 
 
-def assemble(target, out, cache, inputs=None):
-    """The release folder for `target` in `out`; returns its path."""
+def add_process(top, source, inputs, cache):
+    """The pyopia-web build in top/process, locked to holograms (tools/prepare_process.py): from `source` (a release zip or a build folder), or
+    from the pinned release in the inputs when there is one; none when neither is given (the Process tab then says it is not part of the copy)."""
+    if source is None and inputs.get("process"):
+        source = fetch(inputs["process"], cache)
+    if source is None:
+        return None
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import prepare_process
+    return prepare_process.prepare(source, top / "process")
+
+
+def assemble(target, out, cache, inputs=None, process=None):
+    """The release folder for `target` in `out`; returns its path. `process` is a pyopia-web build to include (see add_process)."""
     inputs = inputs or load_inputs()
     spec = inputs["targets"][target]
     system = target.split("-")[0]
@@ -187,6 +199,7 @@ def assemble(target, out, cache, inputs=None):
         extract_wheel(fetch(wheel, cache), site)
     prune(runtime)
     shutil.copytree(ROOT / "src" / "canary_explorer", top / "app" / "canary_explorer", ignore=shutil.ignore_patterns("__pycache__"))
+    web = add_process(top, process, inputs, cache)
     launcher, text = LAUNCHERS[system]
     with open(top / launcher, "w", newline="") as f:
         f.write(text)
@@ -203,7 +216,8 @@ def assemble(target, out, cache, inputs=None):
         .format(version, commit, " (with uncommitted changes)" if dirty else ""), encoding="utf-8")
     (top / "version.json").write_text(json.dumps({
         "name": NAME, "version": version, "target": target, "source_commit": commit, "source_dirty": dirty,
-        "python": inputs["python"], "wheels": {w["name"]: w["sha256"] for w in spec["wheels"]}}, indent=2) + "\n", encoding="utf-8")
+        "python": inputs["python"], "wheels": {w["name"]: w["sha256"] for w in spec["wheels"]},
+        "pyopia_web": web or None}, indent=2) + "\n", encoding="utf-8")
     return top
 
 
@@ -255,13 +269,18 @@ def check(top, system):
                 assert json.loads(r.read())["runs"][0]["frames"] == 1, "the run is not listed"
             with urllib.request.urlopen(url + "api/preview/plane.png?src=run&run=20260101T000000&z=5") as r:
                 assert r.read(8) == b"\x89PNG\r\n\x1a\n", "no PNG for a plane"
+            with urllib.request.urlopen(url + "api/process") as r:
+                assert json.loads(r.read())["available"] == (top / "process").is_dir(), "the process folder is not served"
+            if (top / "process").is_dir():
+                with urllib.request.urlopen(url + "process/") as r:
+                    assert b"pyopia" in r.read(20000).lower(), "the Process page is not served"
             req = urllib.request.Request(url + "api/quit", data=b"{}", headers={"Content-Type": "application/json"})
             urllib.request.urlopen(req).read()
             proc.wait(timeout=20)
         finally:
             if proc.poll() is None:
                 proc.kill()
-    print("check: the release lists a run, reconstructs a plane and quits")
+    print("check: the release lists a run, reconstructs a plane{} and quits".format(", serves the Process page" if (top / "process").is_dir() else ""))
 
 
 def main(argv=None):
@@ -269,13 +288,14 @@ def main(argv=None):
     ap.add_argument("--target", default=host_target(), help="default: this system ({})".format(host_target()))
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where the release is built (default: dist/)")
     ap.add_argument("--cache", default=str(ROOT / "dist" / "downloads"), help="where downloaded inputs are kept")
+    ap.add_argument("--process", help="a pyopia-web release zip or build folder to include for the Process tab (default: the pinned release, if the inputs have one)")
     ap.add_argument("--no-check", action="store_true", help="do not run the finished release")
     args = ap.parse_args(argv)
     inputs = load_inputs()
     if args.target not in inputs["targets"]:
         raise SystemExit("build_release: no inputs for {}; choose one of {}".format(args.target, ", ".join(inputs["targets"])))
     out = Path(args.out)
-    top = assemble(args.target, out, args.cache, inputs)
+    top = assemble(args.target, out, args.cache, inputs, args.process)
     system = args.target.split("-")[0]
     if not args.no_check and args.target == host_target():
         check(top, system)

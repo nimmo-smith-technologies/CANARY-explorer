@@ -28,6 +28,7 @@ function showTab() {
     const a = $("tab-" + id);
     if (id === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
+  if (tab === "process" && typeof loadProcess === "function") loadProcess();
 }
 window.addEventListener("hashchange", showTab);
 document.addEventListener("DOMContentLoaded", showTab);
