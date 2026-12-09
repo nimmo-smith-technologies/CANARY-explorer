@@ -4,6 +4,7 @@
 """Build the offline release of CANARY-explorer for one operating system (see docs/DESIGN-release-file.md).
 
     python tools/build_release.py [--target linux-x86_64|windows-x86_64|macos-arm64] [--out DIR] [--cache DIR] [--no-check]
+    python tools/build_release.py --check-only DIR
 
 The release is a zip holding a standalone Python, numpy and scipy (the files pinned in tools/release-inputs.json, each checked against its
 sha256), the canary_explorer package, a launcher, the licence files and version.json; next to it, SHA256SUMS. Python and the wheels are
@@ -251,7 +252,7 @@ def write_sums(zip_path):
 
 def check(top, system):
     """Run the release as a user would: its own Python, no PYTHONPATH from outside, a synthetic run, a plane, then Quit."""
-    top = Path(top)
+    top = Path(top).resolve()
     sys.path.insert(0, str(ROOT / "tests"))
     import helpers
     py = top / "runtime" / ("python.exe" if system == "windows" else "bin/python3")
@@ -290,7 +291,11 @@ def main(argv=None):
     ap.add_argument("--cache", default=str(ROOT / "dist" / "downloads"), help="where downloaded inputs are kept")
     ap.add_argument("--process", help="a pyopia-web release zip or build folder to include for the Process tab (default: the pinned release, if the inputs have one)")
     ap.add_argument("--no-check", action="store_true", help="do not run the finished release")
+    ap.add_argument("--check-only", metavar="DIR", help="only run the unpacked release in DIR (the folder that holds runtime/ and app/) for this system, as the check at the end of a build does")
     args = ap.parse_args(argv)
+    if args.check_only:
+        check(args.check_only, host_target().split("-")[0])
+        return 0
     inputs = load_inputs()
     if args.target not in inputs["targets"]:
         raise SystemExit("build_release: no inputs for {}; choose one of {}".format(args.target, ", ".join(inputs["targets"])))

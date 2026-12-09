@@ -27,6 +27,10 @@ release. The offline release for
 one operating system is built with `python tools/build_release.py` (Python 3.12 or later; see docs/DESIGN-release-file.md). The tests are
 `python -m unittest discover tests`; the comparison with PyOPIA needs `pip install .[test]`.
 
+`.github/workflows/ci.yml` runs the tests on Linux, Windows and macOS and builds the offline release for each; for a tag `v<version>` (the
+version of `src/canary_explorer/__init__.py`) it also makes a draft GitHub release with the three zips and one `SHA256SUMS`, which the owner
+publishes.
+
 ## Licence
 
 AGPL-3.0-or-later, see [LICENSING.md](LICENSING.md). CANARY® is a registered trademark of Nimmo Smith Technologies Limited.
