@@ -223,11 +223,15 @@ def assemble(target, out, cache, inputs=None, process=None):
 
 
 def write_zip(top, zip_path):
-    """Zip the release folder, keeping modes and links (a link is stored as a link), in a fixed order."""
+    """Zip the release folder, keeping modes and links (a link is stored as a link), in a fixed order (by stored name, the same on every system:
+    sorting the paths themselves is case-insensitive on Windows)."""
     top = Path(top)
+    entries = []
+    for path in top.rglob("*"):
+        arc = "{}/{}".format(top.name, path.relative_to(top).as_posix())
+        entries.append((arc + "/" if path.is_dir() and not path.is_symlink() else arc, path))
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for path in sorted(top.rglob("*")):
-            arc = "{}/{}".format(top.name, path.relative_to(top).as_posix())
+        for arc, path in sorted(entries, key=lambda e: e[0]):
             st = path.lstat()
             info = zipfile.ZipInfo(arc, date_time=(2026, 1, 1, 0, 0, 0))
             info.external_attr = (st.st_mode & 0xFFFF) << 16
@@ -235,7 +239,6 @@ def write_zip(top, zip_path):
                 info.compress_type = zipfile.ZIP_STORED
                 z.writestr(info, os.readlink(path))
             elif path.is_dir():
-                info.filename += "/"
                 info.external_attr |= 0x10
                 z.writestr(info, b"")
             else:

@@ -29,10 +29,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, python: "3.13", pyopia: true}
+          - {os: ubuntu-latest, python: "3.12", pyopia: true}
           - {os: ubuntu-latest, python: "3.10", pyopia: false}
           - {os: windows-latest, python: "3.13", pyopia: false}
-          - {os: macos-14, python: "3.13", pyopia: false}
+          - {os: macos-latest, python: "3.13", pyopia: false}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -59,7 +59,7 @@ jobs:
         include:
           - {os: ubuntu-latest, target: linux-x86_64}
           - {os: windows-latest, target: windows-x86_64}
-          - {os: macos-14, target: macos-arm64}
+          - {os: macos-latest, target: macos-arm64}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
