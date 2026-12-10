@@ -17,8 +17,8 @@ from PyOPIA.
 
 ## Status
 
-Early development (version 0.0.0); no release has been published yet. Offline release files for Linux (x86_64), Windows (x86_64) and
-macOS (arm64) are built and tested by CI: the tests, and a run of each unpacked release that lists a run, reconstructs a plane and quits.
+Version 0.1.0, an early release. The offline release files for Linux (x86_64), Windows (x86_64) and
+macOS (arm64) are built and tested by CI (the tests, and a run of each unpacked release that lists a run, reconstructs a plane and quits).
 Not yet tried by hand: the Windows and macOS launchers and a double-click start. The files are not signed.
 
 ## Use
