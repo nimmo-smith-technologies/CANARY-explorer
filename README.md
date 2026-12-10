@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<p align="center"><img src="webapp/icons/icon-512.png" width="140" alt="CANARY-explorer logo"></p>
+
 # CANARY-explorer
 
 Explore the holographic data recorded by the CANARY® instrument, on Linux, Windows and macOS.
@@ -8,6 +10,8 @@ Explore the holographic data recorded by the CANARY® instrument, on Linux, Wind
   gamma, read off positions and sizes, and save the view. The same viewer as the instrument's Preview page, for data on a computer.
 - **Process** (not in the releases yet): PyOPIA processing in the browser, through pyopia-web, for particle statistics and size distributions.
   The tab is built but left out until its integration is finished; processing for results stays in PyOPIA.
+
+![The Explore tab showing a brine shrimp (Artemia salina) from the Aqua Dragons sample data, reconstructed at a depth of 33 mm with a local background, a 200 µm grid and the reconstruction settings](docs/images/explorer-screenshot.png)
 
 The same program also runs as a web edition: static files, no server, with the viewer's reconstruction running in the browser (Pyodide), so
 that it works on a phone or tablet and offline once a copy is saved (see [The web edition](#the-web-edition)).

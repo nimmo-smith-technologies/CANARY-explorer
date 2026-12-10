@@ -28,9 +28,9 @@ const text = (page, sel) => page.locator(sel).innerText();
   ok(true, "the copy is saved: " + await text(page, "#offline-status"));
 
   await page.setInputFiles("#pick-files", zip);
-  await page.waitForFunction(() => /Added \d+ frames/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
+  await page.waitForFunction(() => /Added [\d,]+ frames?/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
   const added = await text(page, "#data-status");
-  ok(/Added \d+ frames/.test(added), "a zip of runs is added: " + added);
+  ok(/Added [\d,]+ frames?/.test(added), "a zip of runs is added: " + added);
   const planes = async () => page.evaluate(async () => {
     const run = document.getElementById("src").value.slice(4);
     const r = await fetch("/api/preview/plane.png?src=run&run=" + encodeURIComponent(run) + "&index=0&z=5");
@@ -42,7 +42,7 @@ const text = (page, sel) => page.locator(sel).innerText();
 
   if (folder) {
     await page.setInputFiles("#pick-folder", folder);
-    await page.waitForFunction(() => /Added \d+ frames/.test(document.getElementById("data-status").textContent) && !/read from the zip/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
+    await page.waitForFunction(() => /Added [\d,]+ frames?/.test(document.getElementById("data-status").textContent) && !/read from the zip/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
     ok(true, "a folder is copied in: " + await text(page, "#data-status"));
   }
 
@@ -54,7 +54,7 @@ const text = (page, sel) => page.locator(sel).innerText();
   const open = await text(page, "#saved-summary");
   ok(folder ? /Runs open: [1-9]/.test(open) : /none/.test(open), "offline: a zip is not remembered, copied frames are: " + open);
   await page.setInputFiles("#pick-files", zip);
-  await page.waitForFunction(() => /Added \d+ frames/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
+  await page.waitForFunction(() => /Added [\d,]+ frames?/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
   const p2 = await planes();
   ok(p2[0] === 200 && p2[2], "offline: the zip is added again and a plane is reconstructed");
   ok(await page.locator("#tab-process").count() === 0, "there is no Process tab");

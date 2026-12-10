@@ -8,6 +8,7 @@
   const FRAME = /^frame_\d{8}T\d{6}_\d{3}ms_\d{6}\.tiff$/;
   const engine = window.explorerEngine;
   const status = $("data-status");
+  const frameWord = (n) => n.toLocaleString() + (n === 1 ? " frame" : " frames");
   const mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB";
   let busy = false, said = false;
 
@@ -39,7 +40,7 @@
     list.textContent = "";
     for (const r of runs) {
       const li = document.createElement("li");
-      li.append(r.name + " (" + r.frames.toLocaleString() + " frames, " + mb(r.bytes) + (r.zip ? ", read from its zip, not copied" : ", copied into this browser") + ") ");
+      li.append(r.name + " (" + frameWord(r.frames) + ", " + mb(r.bytes) + (r.zip ? ", read from its zip, not copied" : ", copied into this browser") + ") ");
       const b = document.createElement("button");
       b.type = "button";
       b.className = "linkbtn";
@@ -52,7 +53,7 @@
     $("remove-all").hidden = runs.length < 2;
     $("remove-all").textContent = "Remove all " + runs.length + " runs";
     $("saved-empty").hidden = runs.length > 0;
-    $("saved-summary").textContent = runs.length ? "Runs open: " + runs.length + " (" + frames.toLocaleString() + " frames" + (copied ? "; " + copied.toLocaleString() + " of at most " + limit.toLocaleString() + " copied" : "") + ")" : "Runs open: none";
+    $("saved-summary").textContent = runs.length ? "Runs open: " + runs.length + " (" + frameWord(frames) + (copied ? "; " + copied.toLocaleString() + " of at most " + limit.toLocaleString() + " copied" : "") + ")" : "Runs open: none";
     let line = "";
     try {
       const e = await navigator.storage.estimate();
@@ -93,7 +94,7 @@
         for (const n of Object.values(r.runs)) frames += n;
         runs += Object.keys(r.runs).length; skipped += r.skipped; truncated = truncated || r.truncated;
       }
-      let text = frames ? "Added " + frames.toLocaleString() + " frames in " + runs + (runs === 1 ? " run" : " runs") + (inPlace ? ", read from the zip as needed (nothing is copied; add the zip again after reloading the page)." : ".") : "No frames of the instrument were found (frame_<date>T<time>_<ms>ms_<number>.tiff).";
+      let text = frames ? "Added " + frameWord(frames) + " in " + runs + (runs === 1 ? " run" : " runs") + (inPlace ? ", read from the zip as needed (nothing is copied; add the zip again after reloading the page)." : ".") : "No frames of the instrument were found (frame_<date>T<time>_<ms>ms_<number>.tiff).";
       if (skipped) text += " " + skipped + " other " + (skipped === 1 ? "file was" : "files were") + " left out.";
       if (truncated) text += " The limit of " + have.limit + " frames was reached" + (left ? ": " + left + " frames were left out" : "") + ". Remove a run to add more.";
       await reloadRuns();                                  // the list is up to date before the page says that the runs were added
