@@ -6,6 +6,10 @@
 
 Explore the holographic data recorded by the CANARY® instrument, on Linux, Windows and macOS.
 
+**Try it in a browser:** <https://nimmosmith.co.uk/CANARY-explorer/> (nothing to install; also works on a phone and offline once saved).
+
+**Download for Linux, Windows or macOS:** [latest release](https://github.com/nimmo-smith-technologies/CANARY-explorer/releases/latest).
+
 - **Explore:** pick a run, step through its frames, reconstruct any depth plane interactively, zoom and pan, adjust contrast and
   gamma, read off positions and sizes, and save the view. The same viewer as the instrument's Preview page, for data on a computer.
 - **Process** (not in the releases yet): PyOPIA processing in the browser, through pyopia-web, for particle statistics and size distributions.
@@ -14,7 +18,7 @@ Explore the holographic data recorded by the CANARY® instrument, on Linux, Wind
 ![The Explore tab showing a brine shrimp (Artemia salina) from the Aqua Dragons sample data, reconstructed at a depth of 33 mm with a local background, a 200 µm grid and the reconstruction settings](docs/images/explorer-screenshot.png)
 
 The same program also runs as a web edition: static files, no server, with the viewer's reconstruction running in the browser (Pyodide), so
-that it works on a phone or tablet and offline once a copy is saved (see [The web edition](#the-web-edition)).
+that it works on a phone or tablet and offline once a copy is saved, at <https://nimmosmith.co.uk/CANARY-explorer/> (see [The web edition](#the-web-edition)).
 
 The Explore tab is a preview. Its values are relative, not calibrated, and it is not for measurement: results for analysis come
 from PyOPIA.
