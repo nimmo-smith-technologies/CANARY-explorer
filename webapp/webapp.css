@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited */
+/* What the web edition adds to the page: the data bar and the offline card. */
+.databar, .offlinebar { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.databar .row, .offlinebar .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.databar p, .offlinebar p { margin: 6px 0 0; }
+#engine-status, #storage-line { color: var(--muted); font-size: 0.9em; }
+#engine-status.error { color: var(--bad); }
+#saved-list { margin: 6px 0 0; padding-left: 1.2em; }
+#saved-list .linkbtn { margin-left: 6px; }
+details#saved-runs summary { cursor: pointer; }
+progress#offline-progress { width: 100%; max-width: 24rem; }
+.droptext { color: var(--muted); font-size: 0.9em; }
+
+
+.offlinebar.warn { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.offlinebar.warn #offline-status { color: var(--accent-text); font-size: 1em; font-weight: 600; }

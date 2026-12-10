@@ -1,0 +1,13 @@
+{
+ "name": "CANARY-explorer",
+ "short_name": "Explorer",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0b2240",
+ "theme_color": "#0b2240",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+ ]
+}

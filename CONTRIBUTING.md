@@ -25,3 +25,10 @@ Use a real name and a working email address.
 - Every new file carries the SPDX header shown in [LICENSING.md](LICENSING.md), in the file's own comment syntax.
 - The files listed in [SYNC.md](SYNC.md) come from the CANARY repository and are changed there first, not here.
 - Commit messages, issues and documentation are impersonal and factual: they state what happens, without "I", "we" or "you".
+- Python in `src/canary_explorer/` that the web edition runs in the browser (`web/api.py`, `service.py`, `reconstruct.py`, `png.py`) uses only the
+  standard library, numpy and scipy.
+
+## Tests
+
+`python -m unittest discover tests` runs the unit tests. The web edition also has a browser check, `tests/browser/web_edition.cjs`; its header
+gives the command.

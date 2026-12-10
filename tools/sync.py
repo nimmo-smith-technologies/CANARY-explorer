@@ -29,10 +29,7 @@ FILES = [
 VIEWER = ("static/preview.html", "static/viewer.html")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 # Wording of the instrument's page that differs here: (source text, text here). Each must be found exactly once, so a change in CANARY is noticed.
-REPLACEMENTS = [(
-    "standardised processing is done with PyOPIA after download.",
-    "standardised processing is done with PyOPIA, on the Process tab.",
-)]
+REPLACEMENTS = []                       # none for now: the Process tab, which an earlier one pointed to, is not in the releases yet
 LICENCE_LINE = re.compile(r"(SPDX-License-Identifier: )GPL-3\.0-or-later")
 
 

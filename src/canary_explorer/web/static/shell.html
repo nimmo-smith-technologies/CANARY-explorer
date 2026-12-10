@@ -19,6 +19,9 @@
   <button type="button" id="quit" class="secondary" title="Stop CANARY-explorer on this computer">Quit</button>
 </header>
 <main class="wide" id="explore">
+<details class="howto"><summary>Instructions</summary>
+  <p>The recordings to explore are read from a folder on this computer, and nothing leaves it. A <b>run</b> is one recording of the instrument: a folder of its TIFF frames. <b>Choose folder</b> takes the folder that holds the runs, or one run; zip files of runs have to be unpacked first. The program only reads the data. <!-- sampledata: static/sampledata.html, inserted by the server --></p>
+</details>
 <div class="folderbar">
   <span>Folder:</span> <code id="folder-path">&hellip;</code>
   <button type="button" id="folder-choose" class="secondary">Choose folder&hellip;</button>
@@ -43,7 +46,7 @@
   <iframe id="process-frame" title="Process holograms with PyOPIA" hidden></iframe>
 </main>
 <footer>
-  <p id="notice-text">CANARY&reg; is a registered trademark of Nimmo Smith Technologies Limited.</p>
+<!-- notice: static/notice.html, inserted by the server -->
 </footer>
 <script src="/shim.js"></script>
 <script src="/preview.js"></script>

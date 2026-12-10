@@ -14,8 +14,8 @@ LAN mode are backups (see the notes on field use).
 
 1. One file per operating system (Linux, Windows, macOS), checked against a published SHA256SUMS file.
 2. No network, no administrator rights and no Python on the laptop.
-3. Contains Python, numpy and scipy (only `scipy.fft` is used) at pinned versions, the Explore tab and, when it has a
-   release, the pinned pyopia-web build for the Process tab.
+3. Contains Python, numpy and scipy (only `scipy.fft` is used) at pinned versions and the Explore tab. The pyopia-web build for the Process tab
+   is left out for now (see the last section).
 4. Starts from a double-click: choose the folder of runs, open the browser, quit control.
 5. A newer release replaces an older one by unpacking over it or beside it; settings and data are never inside the
    program folder.
@@ -92,13 +92,14 @@ three, then the README of the release.
 
 ## The Process tab in the release
 
-The release carries the pyopia-web build in `process/`, put there by `tools/prepare_process.py`: the build unmodified (its source link and
+Status: the Process tab is left out of the releases for now, until its integration is finished. `build_release.py` includes a build only for
+`--process`, and the tab is not shown without one. What follows describes the tab as built. The release carries the pyopia-web build in `process/`, put there by `tools/prepare_process.py`: the build unmodified (its source link and
 licence files stay), except that `profiles/` is replaced by an index that locks the page to holograms (`"kinds": ["holo"]`) and a CANARY
 instrument profile (hologram settings, and the file-name pattern of the instrument's frames). The server serves the folder at `/process/`
 (read-only, no links, nothing outside the folder) and the tab shows it in a frame, loaded the first time the tab is opened.
 
 The pinned release is pyopia-web v0.1.1 (pyopia-nst 2.20.0.6): its zip and sha256 are in `tools/release-inputs.json` under `process`, checked like
-the other inputs, and every release includes it. `--process` still takes another zip or build folder, for trials. SOURCE.txt in the release
+the other inputs; the web edition takes its Pyodide runtime from it. `--process` takes a zip or build folder to include in a release. SOURCE.txt in the release
 names the pyopia-web tag and says where its licences are (`process/LICENSE`, `process/THIRD_PARTY_LICENSES.md`). A release built without a
 pyopia-web build still works; the Process tab then says it is not part of the copy.
 

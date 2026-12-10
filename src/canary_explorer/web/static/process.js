@@ -20,3 +20,12 @@ async function loadProcess() {
     $("process-missing").hidden = false;
   }
 }
+
+// without a pyopia-web build the tab is not offered at all (and the row of tabs with it, as Explore is then the only one)
+(async () => {
+  try {
+    const info = await (await fetch("/api/process")).json();
+    if (info.available) return;
+  } catch (exc) { /* treated as not available */ }
+  document.querySelector("nav.tabs").style.display = "none";
+})();

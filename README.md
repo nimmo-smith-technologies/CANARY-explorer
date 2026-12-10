@@ -6,7 +6,11 @@ Explore the holographic data recorded by the CANARY® instrument, on Linux, Wind
 
 - **Explore:** pick a run, step through its frames, reconstruct any depth plane interactively, zoom and pan, adjust contrast and
   gamma, read off positions and sizes, and save the view. The same viewer as the instrument's Preview page, for data on a computer.
-- **Process:** PyOPIA processing in the browser, through pyopia-web, for particle statistics and size distributions.
+- **Process** (not in the releases yet): PyOPIA processing in the browser, through pyopia-web, for particle statistics and size distributions.
+  The tab is built but left out until its integration is finished; processing for results stays in PyOPIA.
+
+The same program also runs as a web edition: static files, no server, with the viewer's reconstruction running in the browser (Pyodide), so
+that it works on a phone or tablet and offline once a copy is saved (see [The web edition](#the-web-edition)).
 
 The Explore tab is a preview. Its values are relative, not calibrated, and it is not for measurement: results for analysis come
 from PyOPIA.
@@ -14,8 +18,8 @@ from PyOPIA.
 ## Status
 
 Early development (version 0.0.0); no release has been published yet. Offline release files for Linux (x86_64), Windows (x86_64) and
-macOS (arm64) are built and tested by CI: the tests, and a run of each unpacked release that lists a run, reconstructs a plane and serves
-the Process page. Not yet tried by hand: the Windows and macOS launchers and a double-click start. The files are not signed.
+macOS (arm64) are built and tested by CI: the tests, and a run of each unpacked release that lists a run, reconstructs a plane and quits.
+Not yet tried by hand: the Windows and macOS launchers and a double-click start. The files are not signed.
 
 ## Use
 
@@ -29,14 +33,38 @@ connection are needed, and the program does not change the data.
 3. A browser tab opens. Choose the folder of runs, or one run (a folder of the instrument's TIFF frames with its `events.log`).
 4. **Quit**, at the top right of the page, stops the program.
 
-The program serves the page on 127.0.0.1 only. The documentation links in the Process tab's settings open PyOPIA's online documentation
-and need a connection; everything else works offline.
+The program serves the page on 127.0.0.1 only and works offline.
+
+## Sample data
+
+Recordings to try the program on (two whisker frames in air, two tank runs and three field runs, rated good, bad and ugly, with notes on what to change in
+the viewer for each) are in the [CANARY sample data release](https://github.com/nimmo-smith-technologies/CANARY-explorer/releases/tag/sample-data), under CC-BY-SA-4.0. The frames are as recorded, and are not edited.
 
 ## The Process tab
 
-The tab shows the pyopia-web build in `process/` (beside the program), locked to holograms, with a CANARY profile. Each release includes the
-pyopia-web release pinned in `tools/release-inputs.json`. In a source checkout the folder is absent, and the tab says that Process is not
-part of the copy, until `python tools/prepare_process.py <pyopia-web zip or build folder>` puts a build there.
+The releases and the web edition do not include it for now, and the tab is not shown. The code stays: the tab shows the pyopia-web build in
+`process/` (beside the program), locked to holograms, with a CANARY profile, and appears when the folder exists. For trials,
+`python tools/prepare_process.py <pyopia-web zip or build folder>` puts a build there, or `python tools/build_release.py --process <zip or folder>`
+includes one in a release. The pyopia-web release pinned in `tools/release-inputs.json` is still used by the web edition, for its Pyodide runtime.
+
+## The web edition
+
+The page is static files: the viewer, the unchanged Python of its reconstruction (run in the browser by Pyodide with numpy and scipy), and the
+Pyodide runtime with numpy and scipy, taken unchanged from the pinned pyopia-web release. Nothing is uploaded; runs are added as zip files of a run, or its TIFF frames, from the device (a folder
+too, where the browser offers a folder picker) and are kept in the browser between visits, with a list to remove them.
+
+- Build and try it: `python tools/build_web.py --serve` makes `dist/web/` and serves it at <http://localhost:8800/>. `--lan` serves it on every
+  interface instead, so that a phone on the same network can open it.
+- A copy that works offline, and installing the page to the home screen, need a secure address: https, or localhost. On plain http the page works
+  while the address can be reached and says so. The saved copy is about 31 MB; the Refresh download button saves a complete new copy beside the
+  old one and switches only when every file is saved.
+- A zip of the instrument's output (a folder of `frame_*.tiff` files per run, deflated or stored, under 4 GB) is not copied: it stays a file on the
+  device, its index is read, and a frame is unpacked from it each time it is looked at. A zip can be as large as the device holds, and frames of one
+  run split over several zips join into one run. Zips are not remembered between visits; adding one again reads only its index. Other files in a zip
+  are ignored.
+- Frames added loose, or as a folder, are copied into the browser and kept between visits. At most 300 are kept in the browser (a limit set for phones, not yet measured on the oldest ones).
+- The page and its files are built by `tools/build_web.py` from the same viewer files and Python as the desktop program; `src/canary_explorer/web/api.py`
+  holds the routing that both share.
 
 ## From source
 
@@ -52,9 +80,11 @@ Without a folder, the page asks for one.
 ## Development
 
 - Tests: `python -m unittest discover tests`; the comparison with PyOPIA's `Kernel` needs `pip install .[test]` and is skipped without it.
+- The web edition's browser check (`tests/browser/web_edition.cjs`, Node with Playwright) needs a running `python tools/build_web.py --serve`
+  and a zip of runs; its header gives the command.
 - The viewer files come from the CANARY repository by a one-way sync (`tools/sync.py`); see [SYNC.md](SYNC.md) before editing them.
 - The offline release for one operating system: `python tools/build_release.py` (Python 3.12 or later), from the inputs pinned with their
-  sha256 in `tools/release-inputs.json`; `--process <zip or folder>` takes another pyopia-web build, `--check-only DIR` only runs an unpacked
+  sha256 in `tools/release-inputs.json`; `--process <zip or folder>` includes a pyopia-web build for the Process tab (none by default), `--check-only DIR` only runs an unpacked
   release. See [docs/DESIGN-release-file.md](docs/DESIGN-release-file.md).
 - `.github/workflows/ci.yml` runs the tests on Linux, Windows and macOS and builds the release for each; for a tag `v<version>` (the
   version of `src/canary_explorer/__init__.py`) it also makes a draft GitHub release with the three zips and one `SHA256SUMS`, which the

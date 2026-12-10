@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CANARY-explorer</title>
+<meta name="theme-color" content="#f1f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1420" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Explorer">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="webapp.css">
+</head>
+<body class="pv">
+<header class="brand">
+  <h1 id="brand" aria-label="CANARY-explorer"><span class="name" aria-hidden="true">CANARY</span><span class="sep" aria-hidden="true">-</span><span class="kind" aria-hidden="true">explorer</span></h1>
+</header>
+<main class="wide" id="explore">
+<section class="offlinebar" id="offline-card" aria-label="Saved copy">
+  <div class="row">
+    <span id="offline-status" role="status">&hellip;</span>
+    <button type="button" id="refresh-download" class="secondary">Refresh download</button>
+    <button type="button" id="update-now" hidden>Update now: a newer version is ready</button>
+  </div>
+  <progress id="offline-progress" hidden></progress>
+</section>
+<section class="databar" aria-label="Data">
+  <details class="howto"><summary>Instructions</summary>
+    <p class="howto">The recordings to explore are added here, from this device; nothing is uploaded. A <b>run</b> is one recording of the instrument: a folder of its TIFF frames. <b>Add runs</b> takes zip files of the instrument's output (one or more run folders each); a zip stays where it is and frames are read from it as they are looked at, so a zip can be as large as the device can hold. Frames of one run split over several zips join into one run. Zips are not remembered: add them again after reloading the page. <b>Add a folder</b>, or loose TIFF frames, copies the frames into this browser (at most 300) and keeps them between visits. Files can also be dropped on this page. <!-- sampledata: static/sampledata.html, inserted by the build --></p>
+  </details>
+  <div class="row">
+    <button type="button" id="add-files" disabled>Add runs&hellip;</button>
+    <button type="button" id="add-folder" class="secondary" disabled>Add a folder&hellip;</button>
+  </div>
+  <input type="file" id="pick-files" accept=".zip,.tif,.tiff,application/zip,image/tiff" multiple hidden>
+  <input type="file" id="pick-folder" webkitdirectory multiple hidden>
+  <p id="data-status" role="status"></p>
+  <p id="engine-status" role="status">Starting the engine&hellip;</p>
+  <details id="saved-runs">
+    <summary id="saved-summary">Runs in this browser</summary>
+    <p id="saved-empty">None.</p>
+    <ul id="saved-list"></ul>
+    <p><button type="button" id="remove-all" class="secondary" hidden>Remove all</button></p>
+    <p id="storage-line"></p>
+  </details>
+</section>
+<!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the build -->
+</main>
+<footer>
+<!-- notice: static/notice.html, inserted by the build -->
+</footer>
+<script src="shim.js"></script>
+<script src="webshim.js"></script>
+<script src="preview.js"></script>
+<script src="data.js"></script>
+<script src="offline.js"></script>
+</body>
+</html>

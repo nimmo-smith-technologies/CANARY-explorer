@@ -22,10 +22,12 @@ function auxText(aux) {
 
 // The Explore and Process tabs: one panel shows at a time, chosen by the address fragment.
 function showTab() {
-  const tab = location.hash === "#process" ? "process" : "explore";
+  const tab = location.hash === "#process" && $("process") ? "process" : "explore";
   for (const id of ["explore", "process"]) {
+    if (!$(id)) continue;                       // the web edition has no Process panel for now
     $(id).hidden = id !== tab;
     const a = $("tab-" + id);
+    if (!a) continue;
     if (id === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (tab === "process" && typeof loadProcess === "function") loadProcess();

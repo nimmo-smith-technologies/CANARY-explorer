@@ -243,7 +243,7 @@ class Service:
     def _source(self, q):
         """(source id, display name, frame, background) for the request."""
         if q.get("src") != "run":
-            raise ValueError("src must be run")
+            raise ValueError("no run is chosen: choose one under Image source, or add a run")
         run = q.get("run", "")
         names = self._frame_names(run)
         if not names:

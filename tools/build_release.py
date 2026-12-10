@@ -41,7 +41,7 @@ README = """CANARY-explorer {version} for {target}
 Starting
   {start}
   A browser tab opens. Choose the folder of runs (or one run) when asked. Quit, at the top right of the page, stops the program.
-  Nothing is installed and the program does not change the data. It needs no network; only the documentation links of the Process tab open pages on the web.
+  Nothing is installed and the program does not change the data. It needs no network.
 
 Checking the file
   Compare the SHA-256 of the zip with the line for it in SHA256SUMS ({check}).
@@ -173,10 +173,9 @@ def package_version():
 
 
 def add_process(top, source, inputs, cache):
-    """The pyopia-web build in top/process, locked to holograms (tools/prepare_process.py): from `source` (a release zip or a build folder), or
-    from the pinned release in the inputs when there is one; none when neither is given (the Process tab then says it is not part of the copy)."""
-    if source is None and inputs.get("process"):
-        source = fetch(inputs["process"], cache)
+    """The pyopia-web build in top/process, locked to holograms (tools/prepare_process.py), from `source` (a release zip or a build folder); none
+    when no source is given, which is the default for now: the release then has no Process tab. The pyopia-web release pinned in the inputs is not
+    used here."""
     if source is None:
         return None
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -304,7 +303,7 @@ def main(argv=None):
     ap.add_argument("--target", default=host_target(), help="default: this system ({})".format(host_target()))
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where the release is built (default: dist/)")
     ap.add_argument("--cache", default=str(ROOT / "dist" / "downloads"), help="where downloaded inputs are kept")
-    ap.add_argument("--process", help="a pyopia-web release zip or build folder to include for the Process tab (default: the pinned release, if the inputs have one)")
+    ap.add_argument("--process", help="a pyopia-web release zip or build folder to include for the Process tab (default: none; the Process tab is left out for now)")
     ap.add_argument("--no-check", action="store_true", help="do not run the finished release")
     ap.add_argument("--check-only", metavar="DIR", help="only run the unpacked release in DIR (the folder that holds runtime/ and app/) for this system, as the check at the end of a build does")
     args = ap.parse_args(argv)

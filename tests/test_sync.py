@@ -4,6 +4,7 @@ import importlib.util
 import os
 import re
 import unittest
+from unittest import mock
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 WEB = os.path.join(ROOT, "src", "canary_explorer", "web")
@@ -40,12 +41,13 @@ class SyncTests(unittest.TestCase):
         self.assertNotIn("viewer:", out)
 
     def test_the_replaced_wording_must_be_found_once(self):
-        old, new = sync.REPLACEMENTS[0]
-        out = sync.viewer_region(PAGE)
-        self.assertIn(new, out)
-        self.assertNotIn(old, out)
-        with self.assertRaises(ValueError):
-            sync.viewer_region(PAGE.replace(old, "changed"))
+        old, new = "standardised processing is done with PyOPIA after download.", "standardised processing is done with PyOPIA, elsewhere."
+        with mock.patch.object(sync, "REPLACEMENTS", [(old, new)]):      # none is kept at present; the mechanism stays
+            out = sync.viewer_region(PAGE)
+            self.assertIn(new, out)
+            self.assertNotIn(old, out)
+            with self.assertRaises(ValueError):
+                sync.viewer_region(PAGE.replace(old, "changed"))
 
     def test_the_region_markers_are_required(self):
         with self.assertRaises(ValueError):

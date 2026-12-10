@@ -28,8 +28,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from .reconstruct import PreviewUnavailable
-from .service import Service, Superseded, list_folders
+from . import api
+from .fragments import fill
+from .service import Service, list_folders
+from .. import __version__
 
 STATIC = Path(__file__).resolve().parent / "static"
 # the pyopia-web build for the Process tab: a folder beside the program (the repository's top folder, or the release's), put there by
@@ -52,18 +54,6 @@ FILES = {
 }
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 MAX_BODY = 4096
-# (response header, key of Service.render's details["sensors"]): sent only for a frame that has the value
-SENSOR_HEADERS = (("X-Pressure-Dbar", "pressure_dbar"), ("X-Temperature-C", "temperature_c"))
-
-
-def background_headers(info):
-    """X-Background (what the background was made of) and X-Background-Warn (what may make it unsuitable) for a corrected frame."""
-    if not info:
-        return []
-    out = [("X-Background", info["text"])]
-    if info["warn"]:
-        out.append(("X-Background-Warn", "; ".join(info["warn"])))
-    return out
 
 
 def page():
@@ -72,7 +62,7 @@ def page():
     marker = "<!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the server -->\n"
     if marker not in shell:
         raise RuntimeError("shell.html has no viewer marker")
-    return shell.replace(marker, viewer).encode("utf-8")
+    return fill(shell.replace(marker, viewer), __version__).encode("utf-8")
 
 
 def process_file(root, rel):
@@ -159,38 +149,10 @@ def make_handler(service, process_dir=PROCESS):
             return self._json(404, {"ok": False, "error": "not found"})
 
         def _api(self, path, q):
-            try:
-                if path == "/api/runs":
-                    return self._json(200, service.runs())
-                if path == "/api/preview/info":
-                    return self._json(200, service.info())
-                if path == "/api/process":
-                    return self._json(200, process_info(process_dir))
-                if path == "/api/folder":
-                    return self._json(200, service.folder())
-                if path == "/api/folders":
-                    return self._json(200, list_folders(q.get("path") or None))
-                if path == "/api/preview/frame":
-                    return self._json(200, service.frame_info(q.get("run", ""), q.get("index")))
-                if path == "/api/preview/plane.png":
-                    body, d = service.render(q)
-                    return self._send(200, body, "image/png", headers=[
-                        ("X-Lo", "%.6g" % d["lo"]), ("X-Hi", "%.6g" % d["hi"]), ("X-Cache", d["cache"]),
-                        ("X-Source", d["source"]), ("X-View", d["view"]), ("X-Frame", "0"),
-                        ("Server-Timing", "recon;dur=%.1f, scale;dur=%.1f" % (d["recon"] * 1e3, d["scale"] * 1e3))]
-                        + [(h, "%.6g" % d["sensors"][k]) for h, k in SENSOR_HEADERS if k in d["sensors"]]
-                        + background_headers(d["background"]))
-                return self._json(404, {"ok": False, "error": "not found"})
-            except Superseded:
-                return self._json(409, {"ok": False, "superseded": True})
-            except PreviewUnavailable as exc:
-                return self._json(503, {"ok": False, "error": str(exc)})
-            except FileNotFoundError as exc:
-                return self._json(404, {"ok": False, "error": str(exc) or "not found"})
-            except (ValueError, OSError) as exc:
-                return self._json(400, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                return self._json(500, {"ok": False, "error": "the preview failed: {}".format(exc)})
+            local = {"/api/process": lambda q: process_info(process_dir), "/api/folder": lambda q: service.folder(),
+                     "/api/folders": lambda q: list_folders(q.get("path") or None)}
+            code, body, ctype, headers = api.get(service, path, q, local)
+            return self._send(code, body, ctype, headers=headers)
 
         def _refuse(self):
             self._json(405, {"ok": False, "error": "read only"})

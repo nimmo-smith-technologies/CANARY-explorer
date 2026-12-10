@@ -26,9 +26,13 @@ uncommitted changes in the synced files, copies them, applies the differences be
 | `static/style.css` | `static/style.css` | `3ee792c` |
 | `static/preview.html`, between the `viewer:begin` and `viewer:end` comments | `static/viewer.html` | `3ee792c` |
 
-Not synced, and written here: `service.py` and `server.py` (the runs, frames and planes behind the API of the Preview page), `static/shell.css`, `static/shim.js`
+Not synced, and written here: `service.py`, `api.py` and `server.py` (the runs, frames and planes behind the API of the Preview page), `static/shell.css`, `static/shim.js`
 (the `$`, `brand` and `auxText` that `preview.js` takes from the instrument's `common.js`), `static/shell.html` (the page with the
-Explore and Process tabs), `static/folder.js` (choosing the folder, and Quit), `static/process.js` (the Process tab), `cli.py` and `tools/sync.py`.
+Explore and Process tabs), `static/notice.html` and `static/sampledata.html` (text shared by the desktop page and the web edition's page, inserted by `web/fragments.py`), `static/folder.js` (choosing the folder, and Quit), `static/process.js` (the Process tab), `cli.py` and `tools/sync.py`.
+
+The web edition (`tools/build_web.py`, `webapp/`) uses the synced viewer files and `reconstruct.py` and `png.py` unchanged, together with `service.py` and
+`web/api.py`, inside Pyodide. A sync or an edit therefore keeps those Python files to the standard library, numpy and scipy, and keeps the
+requests of `preview.js` to the routes of `web/api.py`. `webapp/` and `web/api.py` are written here and are not synced.
 
 ## Differences kept on purpose
 
@@ -36,8 +40,8 @@ Explore and Process tabs), `static/folder.js` (choosing the folder, and Quit), `
 2. `static/viewer.html` holds only the markup between the `viewer:begin` and `viewer:end` comments of `static/preview.html`, without the
    elements marked `data-instrument-only` (the live camera, background recording, image recording and auto save), and with the two SPDX
    comment lines added at the top. The server inserts it into `static/shell.html`.
-3. The viewer's note says that standardised processing is done with PyOPIA "on the Process tab" where the source says "after download"
-   (`REPLACEMENTS` in `tools/sync.py`, which fails if the source text changes).
+3. No wording is replaced for now (`REPLACEMENTS` in `tools/sync.py`, which fails if the source text of a replacement changes). The viewer's note says
+   that standardised processing is done with PyOPIA "after download", as in the source; a replacement naming the Process tab returns with that tab.
 4. Not taken at all: `static/common.js`, `static/preview-live.js`, `preview.py`, and the instrument's other files.
 
 ## Reconstruction conventions
