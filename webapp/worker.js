@@ -43,7 +43,13 @@ def _lazy_bytes(ent):
     start = at + 30 + struct.unpack("<HH", head[26:30])[0] + struct.unpack("<HH", head[26:30])[1]
     raw = bytes(js.zipread(zid, start, start + csize).to_py())
     if method == 8:
-        raw = zlib.decompress(raw, -15)
+        d = zlib.decompressobj(-15)
+        try:
+            raw = d.decompress(raw, usize + 1)              # never more than the recorded size: a damaged or hostile zip cannot expand without limit
+        except zlib.error:
+            raise OSError("a frame is damaged: it cannot be unpacked")
+        if d.unconsumed_tail or not d.eof:
+            raise OSError("a frame is damaged: it does not end where the zip says")
     if len(raw) != usize or (zlib.crc32(raw) & 0xFFFFFFFF) != crc:
         raise OSError("a frame is damaged: its size or checksum does not match the zip")
     return raw
