@@ -43,9 +43,9 @@ document.addEventListener("DOMContentLoaded", showTab);
     if (!cv || !cv.parentElement) return;
     const set = () => {
       if (!cv.width || !cv.height) return;
-      const ar = (cv.width / cv.height).toFixed(3);
-      if (cv.parentElement.style.getPropertyValue("--ar") === ar) return;
-      cv.parentElement.style.setProperty("--ar", ar);
+      const ar = cv.width / cv.height, old = parseFloat(cv.parentElement.style.getPropertyValue("--ar"));
+      if (Math.abs(ar - old) < 0.02) return;                // the pixel size is rounded, so the ratio wobbles a little: not a change
+      cv.parentElement.style.setProperty("--ar", ar.toFixed(3));
       window.dispatchEvent(new Event("resize"));            // preview.js draws again at the new width
     };
     new MutationObserver(set).observe(cv, { attributes: true, attributeFilter: ["width", "height"] });
