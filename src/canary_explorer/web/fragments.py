@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited
-"""The pieces of text that the desktop page and the web edition's page share (static/notice.html, static/sampledata.html), inserted into each."""
+"""The pieces of text that the desktop page and the web edition's page share (static/logo.html, static/notice.html, static/sampledata.html), inserted into each."""
 import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent / "static"
-MARKERS = (("notice.html", r"<!-- notice:[^>]*-->"), ("sampledata.html", r"<!-- sampledata:[^>]*-->"))
+MARKERS = (("logo.html", r"<!-- logo:[^>]*-->"), ("notice.html", r"<!-- notice:[^>]*-->"), ("sampledata.html", r"<!-- sampledata:[^>]*-->"))
 
 
 def fill(html, version, folder=STATIC):

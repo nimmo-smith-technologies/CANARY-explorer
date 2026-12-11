@@ -1,0 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Nimmo Smith Technologies Limited -->
+<!-- The CANARY logo as an icon (a mark of Nimmo Smith Technologies Limited, see LICENSING.md). The PNG icons here are this file rendered at 1024, 512, 384, 192 and 180 px. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" fill="#0b2240"/><g transform="translate(256 256) scale(1.0) translate(-256 -256)"><path d="M358.87 183.16 A126.05 126.05 0 1 0 358.87 328.84" fill="none" stroke="#4fb7c8" stroke-width="55.67"/><circle cx="310" cy="256" r="34" fill="#e8b020"/></g></svg>

@@ -33,7 +33,7 @@ MARKER = ".canary-explorer-web"
 VIEWER_MARKER = "<!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the build -->\n"
 STATIC = ["style.css", "preview.css", "shell.css", "preview.js", "shim.js"]                       # from src/canary_explorer/web/static/
 APP_FILES = ["worker.js", "webshim.js", "data.js", "offline.js", "webapp.css", "manifest.webmanifest"]
-ICONS = ["icon-192.png", "icon-512.png", "apple-touch-icon.png"]
+ICONS = ["icon-192.png", "icon-384.png", "icon-512.png", "icon-1024.png", "apple-touch-icon.png"]
 PYTHON = ["__init__.py", "web/__init__.py", "web/api.py", "web/png.py", "web/reconstruct.py", "web/service.py"]    # under src/canary_explorer/
 TYPES = {".wasm": "application/wasm", ".mjs": "text/javascript", ".js": "text/javascript", ".webmanifest": "application/manifest+json"}
 
