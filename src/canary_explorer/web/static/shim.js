@@ -34,3 +34,22 @@ function showTab() {
 }
 window.addEventListener("hashchange", showTab);
 document.addEventListener("DOMContentLoaded", showTab);
+
+// The preview's width over height, as the CSS variable --ar on the preview's frame (see shell.css). preview.js sets the canvas's size
+// in pixels, which shows here as attributes; the page's layout is redone when the ratio changes.
+(function () {
+  function watch() {
+    const cv = $("cv");
+    if (!cv || !cv.parentElement) return;
+    const set = () => {
+      if (!cv.width || !cv.height) return;
+      const ar = (cv.width / cv.height).toFixed(3);
+      if (cv.parentElement.style.getPropertyValue("--ar") === ar) return;
+      cv.parentElement.style.setProperty("--ar", ar);
+      window.dispatchEvent(new Event("resize"));            // preview.js draws again at the new width
+    };
+    new MutationObserver(set).observe(cv, { attributes: true, attributeFilter: ["width", "height"] });
+    set();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
+})();

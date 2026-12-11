@@ -24,3 +24,10 @@ iframe#process-frame { display: block; width: 100%; height: calc(100vh - 110px);
 details.howto { margin: 0 0 10px; }
 details.howto summary { cursor: pointer; }
 details.howto p { margin: 6px 0 0; color: var(--muted); font-size: 0.9em; }
+/* A touch screen held in landscape: the preview is sized by the window height (--ar, set by shim.js, is the image's width over height), so that it
+   and the depth slider fit together, and leaves a strip of page at each side to scroll by (the preview takes the touch that lands on it). */
+@media (orientation: landscape) and (pointer: coarse) {
+  .wrap { max-width: min(calc(100% - 96px), calc((100vh - 120px) * var(--ar, 1.78))); margin-left: auto; margin-right: auto; }
+  #probe, #auxline { margin-top: 2px; margin-bottom: 2px; }
+  @supports (height: 100svh) { .wrap { max-width: min(calc(100% - 96px), calc((100svh - 120px) * var(--ar, 1.78))); } }
+}
