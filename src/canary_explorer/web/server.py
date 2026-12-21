@@ -13,7 +13,7 @@
                                   run, described in X-Background (and X-Background-Warn)
     GET /api/folder               JSON: the folder being explored ({"folder": path or null, "only": run name or null})
     GET /api/folders              JSON: ?path=ABSOLUTE_PATH (default: the home folder) the folders inside it, for choosing the data folder
-    POST /api/folder              JSON {"path": ABSOLUTE_PATH}: explore that folder of runs (or run)
+    POST /api/folder              JSON {"path": ABSOLUTE_PATH}: explore that folder of runs (or run, or zip file of runs)
     POST /api/quit                stop the server
     GET /api/process              JSON: {"available": whether the pyopia-web build is there, "version": its version.json or null}
     GET /process/...              the files of the pyopia-web build in the process folder (the Process tab shows /process/ in a frame)

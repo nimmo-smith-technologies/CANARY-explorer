@@ -55,7 +55,16 @@
         }
         ul.append(li);
       }
-      $("folder-empty").hidden = d.entries.length > 0;
+      for (const z of d.zips || []) {
+        const li = document.createElement("li");
+        li.append(button(z.name, () => choose(z.path), "linkbtn"));
+        const tag = document.createElement("span");
+        tag.className = "runtag";
+        tag.textContent = "zip";
+        li.append(tag);
+        ul.append(li);
+      }
+      $("folder-empty").hidden = d.entries.length + (d.zips || []).length > 0;
     } catch (exc) {
       showError(exc.message);
     }
@@ -67,15 +76,17 @@
     await list(start);
   }
 
-  async function use() {
+  async function choose(path) {
     showError("");
     try {
-      await call("/api/folder", { path: current });
+      await call("/api/folder", { path });
       location.reload();
     } catch (exc) {
       showError(exc.message);
     }
   }
+
+  const use = () => choose(current);
 
   async function quit() {
     try {

@@ -20,19 +20,19 @@
 </header>
 <main class="wide" id="explore">
 <details class="howto"><summary>Instructions</summary>
-  <p>The recordings to explore are read from a folder on this computer, and nothing leaves it. A <b>run</b> is one recording of the instrument: a folder of its TIFF frames. <b>Choose folder</b> takes the folder that holds the runs, or one run; zip files of runs have to be unpacked first. The program only reads the data. <!-- sampledata: static/sampledata.html, inserted by the server --></p>
+  <p>The recordings to explore are read from a folder on this computer, and nothing leaves it. A <b>run</b> is one recording of the instrument: a folder of its TIFF frames. <b>Choose folder or zip</b> takes the folder that holds the runs, or one run, or a zip file of runs as the instrument wrote it (a folder with zip files in it reads them too). A zip file is read where it is: its frames are unpacked one at a time, as they are looked at. The program only reads the data. <!-- sampledata: static/sampledata.html, inserted by the server --></p>
 </details>
 <div class="folderbar">
   <span>Folder:</span> <code id="folder-path">&hellip;</code>
-  <button type="button" id="folder-choose" class="secondary">Choose folder&hellip;</button>
+  <button type="button" id="folder-choose" class="secondary">Choose folder or zip&hellip;</button>
 </div>
 <dialog id="folder-dialog" aria-labelledby="folder-title">
-  <h2 id="folder-title">Choose the folder of runs</h2>
-  <p>Open the folder that holds the runs (or one run) and select <em>Use this folder</em>.</p>
+  <h2 id="folder-title">Choose a folder of runs, or a zip file</h2>
+  <p>Open the folder that holds the runs (or one run) and select <em>Use this folder</em>, or select a zip file of runs.</p>
   <div id="folder-nav" class="row"></div>
   <p><code id="folder-here"></code></p>
   <ul id="folder-list" class="folders"></ul>
-  <p id="folder-empty" hidden>No folders inside.</p>
+  <p id="folder-empty" hidden>No folders or zip files inside.</p>
   <p id="folder-error" class="error" role="alert" hidden></p>
   <div class="row">
     <button type="button" id="folder-use" disabled>Use this folder</button>

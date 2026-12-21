@@ -39,7 +39,7 @@ connection are needed, and the program does not change the data.
    `certutil -hashfile <zip> SHA256` on Windows).
 2. Unpack it and start `CANARY-explorer.sh` (Linux), `CANARY-explorer.command` (macOS) or `CANARY-explorer.bat` (Windows). Windows and
    macOS warn about an unsigned program; `README.txt` in the zip gives the steps.
-3. A browser tab opens. Choose the folder of runs, or one run (a folder of the instrument's TIFF frames with its `events.log`).
+3. A browser tab opens. Choose the folder of runs, one run (a folder of the instrument's TIFF frames with its `events.log`), or a zip file of the instrument's output. A folder that holds zip files reads them too. A zip is read where it is: its frames are unpacked one at a time into a temporary folder as they are looked at, and the temporary files are removed when the program stops.
 4. **Quit**, at the top right of the page, stops the program.
 
 The program serves the page on 127.0.0.1 only and works offline.
@@ -81,10 +81,10 @@ Python 3.10 or later with numpy and scipy:
 
 ```
 cd src
-python -m canary_explorer.cli [FOLDER]     # options: --port N, --no-browser, --process-dir DIR
+python -m canary_explorer.cli [FOLDER or ZIP]     # options: --port N, --no-browser, --process-dir DIR
 ```
 
-Without a folder, the page asks for one.
+Without a folder or zip, the page asks for one.
 
 ## Development
 

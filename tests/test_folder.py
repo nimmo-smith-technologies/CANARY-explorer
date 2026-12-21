@@ -91,13 +91,13 @@ class ChooseFolderTests(unittest.TestCase):
             return raw
 
     def test_without_a_folder_there_are_no_runs(self):
-        self.assertEqual(self.request("/api/folder"), (200, {"folder": None, "only": None}))
+        self.assertEqual(self.request("/api/folder"), (200, {"folder": None, "only": None, "zips": 0}))
         self.assertEqual(self.request("/api/runs"), (200, {"runs": []}))
         self.assertEqual(self.request("/api/preview/plane.png?src=run&run=20260101T000000")[0], 404)
 
     def test_choosing_a_folder_of_runs(self):
         status, body = self.request("/api/folder", {"path": self.root})
-        self.assertEqual((status, body), (200, {"folder": self.root, "only": None}))
+        self.assertEqual((status, body), (200, {"folder": self.root, "only": None, "zips": 0}))
         runs = self.request("/api/runs")[1]["runs"]
         self.assertEqual([r["name"] for r in runs], ["20260102T000000", "20260101T000000"])
 
