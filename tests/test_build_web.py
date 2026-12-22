@@ -14,11 +14,12 @@ import build_web  # noqa: E402
 
 
 def fake_runtime(folder):
-    """A pyopia-web build folder with the runtime files, numpy and scipy, and a package that the web edition does not need."""
+    """A pyopia-web build folder: its page, the Pyodide runtime with numpy and scipy, and a package that the viewer does not need."""
     folder = Path(folder)
     (folder / "pyodide").mkdir(parents=True)
     (folder / "index.html").write_text("<html></html>", encoding="utf-8")
     (folder / "THIRD_PARTY_LICENSES.md").write_text("licences", encoding="utf-8")
+    (folder / "version.json").write_text(json.dumps({"pyopia_web": "9.9.9"}), encoding="utf-8")
     lock = {"numpy": {"file_name": "numpy.whl", "depends": []}, "scipy": {"file_name": "scipy.whl", "depends": ["numpy"]},
             "pandas": {"file_name": "pandas.whl", "depends": ["numpy"]}}
     (folder / "pyodide" / "pyodide-lock.json").write_text(json.dumps({"packages": lock}), encoding="utf-8")
@@ -35,11 +36,10 @@ class BuildWeb(unittest.TestCase):
         self.version, self.files = build_web.assemble(self.out, fake_runtime(Path(self.tmp.name) / "src"))
 
     def test_files(self):
-        for f in ("index.html", "worker.js", "sw.js", "manifest.webmanifest", "py/canary_explorer/web/api.py", "pyodide/pyodide.mjs", "pyodide/scipy.whl", "pyodide/numpy.whl", "pyodide/THIRD_PARTY_LICENSES.md", "preview.js"):
+        for f in ("index.html", "worker.js", "sw.js", "manifest.webmanifest", "py/canary_explorer/web/api.py", "process/index.html", "process/profiles/index.json", "process.js", "process/pyodide/pyodide.mjs", "process/pyodide/scipy.whl", "process/pyodide/numpy.whl", "process/THIRD_PARTY_LICENSES.md", "preview.js"):
             self.assertTrue((self.out / f).is_file(), f)
         self.assertNotIn("sw.js", self.files)
-        self.assertFalse((self.out / "pyodide" / "pandas.whl").exists())     # only what the viewer needs
-        self.assertFalse((self.out / "process").exists())                    # no Process page for now
+        self.assertFalse((self.out / "pyodide").exists())                    # one runtime: the one inside process/ runs the viewer's service too
 
     def test_page(self):
         page = (self.out / "index.html").read_text(encoding="utf-8")
@@ -49,6 +49,10 @@ class BuildWeb(unittest.TestCase):
         self.assertIn("CANARY sample data", page)
         self.assertNotIn("inserted by the build", page)
         self.assertIn('id="cv"', page)
+        self.assertIn('id="tab-process"', page)                              # the tabs and the Process tab are the desktop page's, shared
+        self.assertIn('id="process-frame"', page)
+        self.assertNotIn("<!-- process", page)
+        self.assertNotIn("<!-- tabs", page)
 
     def test_service_worker_lists_every_file(self):
         sw = (self.out / "sw.js").read_text(encoding="utf-8")

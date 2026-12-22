@@ -38,6 +38,14 @@
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
     const at = url.pathname.indexOf("/api/");
     if (at < 0 || url.origin !== location.origin) return realFetch(input, init);
+    if (url.pathname.endsWith("/api/process")) {          // the Process tab: pyopia-web is in process/ beside the page (the desktop server answers this itself)
+      try {
+        const r = await realFetch(new URL("process/version.json", location.href));
+        return new Response(JSON.stringify({ available: r.ok, version: r.ok ? await r.json() : null }), { status: 200, headers: { "Content-Type": "application/json" } });
+      } catch (exc) {
+        return new Response(JSON.stringify({ available: false, version: null }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+    }
     const query = {};
     for (const [k, v] of url.searchParams) query[k] = v;
     const method = ((init && init.method) || (typeof input !== "string" && input.method) || "GET").toUpperCase();

@@ -6,8 +6,8 @@
     python tools/build_web.py [--out DIR] [--cache DIR] [--runtime ZIP_OR_FOLDER] [--serve [PORT]] [--lan]
 
 The folder (default dist/web/) holds the page (the synced viewer files and webapp/), the Python of the viewer's service (src/canary_explorer/web/,
-unchanged) and the Pyodide runtime with numpy and scipy, taken unchanged from the pyopia-web release pinned in tools/release-inputs.json (only those files; the
-Process page of pyopia-web is not part of the web edition for now). sw.js lists every file with a version taken from their contents. --serve serves the folder
+unchanged) and the pyopia-web release pinned in tools/release-inputs.json in process/, as in the desktop edition (the Process tab, and the Pyodide runtime
+with numpy and scipy that the viewer's service runs on). sw.js lists every file with a version taken from their contents. --serve serves the folder
 on 127.0.0.1 for trials (localhost counts as a secure context, so the saved copy works); --lan serves it on every interface instead, over plain http
 (no saved copy there: the page says so), so that a phone on the same network can open it. See docs/DESIGN-release-file.md for the pinned inputs.
 """
@@ -31,7 +31,7 @@ WEB = ROOT / "src" / "canary_explorer" / "web"
 APP = ROOT / "webapp"
 MARKER = ".canary-explorer-web"
 VIEWER_MARKER = "<!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the build -->\n"
-STATIC = ["style.css", "preview.css", "shell.css", "preview.js", "shim.js"]                       # from src/canary_explorer/web/static/
+STATIC = ["style.css", "preview.css", "shell.css", "preview.js", "shim.js", "process.js"]                       # from src/canary_explorer/web/static/
 APP_FILES = ["worker.js", "webshim.js", "data.js", "offline.js", "webapp.css", "manifest.webmanifest"]
 ICONS = ["icon-192.png", "icon-384.png", "icon-512.png", "icon-1024.png", "apple-touch-icon.png"]
 PYTHON = ["__init__.py", "web/__init__.py", "web/api.py", "web/png.py", "web/reconstruct.py", "web/service.py"]    # under src/canary_explorer/
@@ -55,36 +55,16 @@ def prepare_out(out):
     return out
 
 
-RUNTIME = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]
-PACKAGES = ["numpy", "scipy"]
-
-
-def copy_runtime(source, out):
-    """The Pyodide runtime, numpy and scipy (with what they depend on) from the pyopia-web release zip or build folder `source` into out/pyodide/,
-    unchanged, with the licence notices of that build."""
-    with tempfile.TemporaryDirectory() as work:
-        build = Path(prepare_process.unpack(source, work))
-        src = build / "pyodide"
-        lock = json.loads((src / "pyodide-lock.json").read_text(encoding="utf-8"))["packages"]
-        wanted, todo = set(), list(PACKAGES)
-        while todo:
-            name = todo.pop()
-            if name not in wanted:
-                if name not in lock:
-                    raise SystemExit("build_web: {} is not in the runtime's package list".format(name))
-                wanted.add(name)
-                todo.extend(lock[name].get("depends", []))
-        dest = out / "pyodide"
-        dest.mkdir(parents=True)
-        for name in RUNTIME + sorted(lock[n]["file_name"] for n in wanted):
-            shutil.copy2(src / name, dest / name)
-        shutil.copy2(build / "THIRD_PARTY_LICENSES.md", dest / "THIRD_PARTY_LICENSES.md")
+def add_process(source, out):
+    """The pyopia-web release or build folder `source` in out/process/, locked to holograms (tools/prepare_process.py), as the desktop edition has it. The
+    page's Pyodide runtime (Python, numpy and scipy) is the one inside it, out/process/pyodide/, so the two editions run the same one."""
+    return prepare_process.prepare(source, Path(out) / "process")
 
 
 def assemble(out, source):
     """The site in `out`, with the runtime from the pyopia-web release or build folder `source`; returns (the site's version, its file list)."""
     out = prepare_out(out)
-    copy_runtime(source, out)
+    add_process(source, out)
     for name in STATIC:
         shutil.copy2(WEB / "static" / name, out / name)
     for name in APP_FILES:

@@ -12,8 +12,9 @@ Explore the holographic data recorded by the CANARY® instrument, on Linux, Wind
 
 - **Explore:** pick a run, step through its frames, reconstruct any depth plane interactively, zoom and pan, adjust contrast and
   gamma, read off positions and sizes, and save the view. The same viewer as the instrument's Preview page, for data on a computer.
-- **Process** (not in the releases yet): PyOPIA processing in the browser, through pyopia-web, for particle statistics and size distributions.
-  The tab is built but left out until its integration is finished; processing for results stays in PyOPIA.
+- **Process** (in the offline releases and the web edition): PyOPIA processing in the browser, through pyopia-web, for particle statistics and
+  size distributions. The run shown on Explore, or a range of its frames, is handed over with the reconstruction and background settings;
+  processing for results stays in PyOPIA.
 
 ![The Explore tab showing a brine shrimp (Artemia salina) from the Aqua Dragons sample data, reconstructed at a depth of 33 mm with a local background, a 200 µm grid and the reconstruction settings](docs/images/explorer-screenshot.png)
 
@@ -51,10 +52,10 @@ the viewer for each) are in the [CANARY sample data release](https://github.com/
 
 ## The Process tab
 
-The releases and the web edition do not include it for now, and the tab is not shown. The code stays: the tab shows the pyopia-web build in
-`process/` (beside the program), locked to holograms, with a CANARY profile, and appears when the folder exists. For trials,
-`python tools/prepare_process.py <pyopia-web zip or build folder>` puts a build there, or `python tools/build_release.py --process <zip or folder>`
-includes one in a release. The pyopia-web release pinned in `tools/release-inputs.json` is still used by the web edition, for its Pyodide runtime.
+The offline releases include it: the tab shows the pyopia-web build in `process/` (beside the program), locked to holograms, with a CANARY
+profile, and appears when the folder exists. The web edition has the same tab, with the same pyopia-web build in its `process/` folder. `python tools/prepare_process.py <pyopia-web zip or build folder>`
+puts a build there for trials, and `python tools/build_release.py --process <zip or folder>` includes another build in a release (`--no-process` leaves
+the tab out). The pyopia-web release pinned in `tools/release-inputs.json` is the one a release carries, and the web edition runs its Python on the Pyodide runtime inside it.
 
 ## The web edition
 
@@ -93,7 +94,7 @@ Without a folder or zip, the page asks for one.
   and a zip of runs; its header gives the command.
 - The viewer files come from the CANARY repository by a one-way sync (`tools/sync.py`); see [SYNC.md](SYNC.md) before editing them.
 - The offline release for one operating system: `python tools/build_release.py` (Python 3.12 or later), from the inputs pinned with their
-  sha256 in `tools/release-inputs.json`; `--process <zip or folder>` includes a pyopia-web build for the Process tab (none by default), `--check-only DIR` only runs an unpacked
+  sha256 in `tools/release-inputs.json`; the pinned pyopia-web build is included for the Process tab (`--process <zip or folder>` takes another, `--no-process` none), `--check-only DIR` only runs an unpacked
   release. See [docs/DESIGN-release-file.md](docs/DESIGN-release-file.md).
 - `.github/workflows/ci.yml` runs the tests on Linux, Windows and macOS and builds the release for each; for a tag `v<version>` (the
   version of `src/canary_explorer/__init__.py`) it also makes a draft GitHub release with the three zips and one `SHA256SUMS`, which the

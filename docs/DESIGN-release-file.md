@@ -14,8 +14,8 @@ LAN mode are backups (see the notes on field use).
 
 1. One file per operating system (Linux, Windows, macOS), checked against a published SHA256SUMS file.
 2. No network, no administrator rights and no Python on the laptop.
-3. Contains Python, numpy and scipy (only `scipy.fft` is used) at pinned versions and the Explore tab. The pyopia-web build for the Process tab
-   is left out for now (see the last section).
+3. Contains Python, numpy and scipy (only `scipy.fft` is used) at pinned versions, the Explore tab and the pyopia-web build for the Process tab
+   (see the last section).
 4. Starts from a double-click: choose the folder of runs, open the browser, quit control.
 5. A newer release replaces an older one by unpacking over it or beside it; settings and data are never inside the
    program folder.
@@ -44,7 +44,7 @@ CANARY-explorer-<version>-<os>-<arch>.zip
     version.json          version, source commit, pinned dependency versions
     runtime/              the bundled Python with numpy and scipy
     app/                  the canary_explorer package
-    process/              the pinned pyopia-web build (once released; absent before)
+    process/              the pinned pyopia-web build (absent with `--no-process`)
     CANARY-explorer.(command|bat|sh)   the launcher
 SHA256SUMS                hashes of every release file, published beside the files
 ```
@@ -92,14 +92,14 @@ three, then the README of the release.
 
 ## The Process tab in the release
 
-Status: the Process tab is left out of the releases for now, until its integration is finished. `build_release.py` includes a build only for
-`--process`, and the tab is not shown without one. What follows describes the tab as built. The release carries the pyopia-web build in `process/`, put there by `tools/prepare_process.py`: the build unmodified (its source link and
+Status: the releases and the web edition include the Process tab. `build_release.py` includes the pinned build, or the one given to
+`--process`, and `--no-process` leaves it out (the tab is not shown without one). What follows describes the tab as built. The release carries the pyopia-web build in `process/`, put there by `tools/prepare_process.py`: the build unmodified (its source link and
 licence files stay), except that `profiles/` is replaced by an index that locks the page to holograms (`"kinds": ["holo"]`) and a CANARY
 instrument profile (hologram settings, and the file-name pattern of the instrument's frames). The server serves the folder at `/process/`
 (read-only, no links, nothing outside the folder) and the tab shows it in a frame, loaded the first time the tab is opened.
 
 The pinned release is pyopia-web v0.2.0 (pyopia-nst 2.20.0.7): its zip and sha256 are in `tools/release-inputs.json` under `process`, checked like
-the other inputs; the web edition takes its Pyodide runtime from it. `--process` takes a zip or build folder to include in a release. SOURCE.txt in the release
+the other inputs; the web edition (`tools/build_web.py`) puts the same build in its `process/` folder and runs its Python on the Pyodide runtime inside it. `--process` takes another zip or build folder to include in a release. SOURCE.txt in the release
 names the pyopia-web tag and says where its licences are (`process/LICENSE`, `process/THIRD_PARTY_LICENSES.md`). A release built without a
 pyopia-web build still works; the Process tab then says it is not part of the copy.
 

@@ -15,7 +15,7 @@
 <body class="pv">
 <header class="brand">
   <h1 id="brand" aria-label="CANARY-explorer"><!-- logo: the CANARY logo, from static/logo.html --><span class="name" aria-hidden="true">CANARY</span><span class="sep" aria-hidden="true">-</span><span class="kind" aria-hidden="true">explorer</span></h1>
-  <nav class="tabs" aria-label="Tabs"><a id="tab-explore" href="#explore" aria-current="page">Explore</a><a id="tab-process" href="#process">Process</a></nav>
+  <!-- tabs: static/tabs.html, inserted by the server -->
   <button type="button" id="quit" class="secondary" title="Stop CANARY-explorer on this computer">Quit</button>
 </header>
 <main class="wide" id="explore">
@@ -41,15 +41,7 @@
 </dialog>
 <!-- viewer: the markup synced from CANARY (static/viewer.html), inserted by the server -->
 </main>
-<main class="wide" id="process" hidden>
-  <p class="notice" id="process-missing" role="status" hidden>Processing with PyOPIA in the browser is not part of this copy: it needs a build of pyopia-web in the process folder.</p>
-  <div class="row" id="process-run" hidden>
-    <span id="process-run-text"></span>
-    <button type="button" id="process-run-use">Process this run</button>
-    <span id="process-run-status" class="muted" role="status"></span>
-  </div>
-  <iframe id="process-frame" title="Process holograms with PyOPIA" hidden></iframe>
-</main>
+<!-- process: static/process.html, inserted by the server -->
 <footer>
 <!-- notice: static/notice.html, inserted by the server -->
 </footer>

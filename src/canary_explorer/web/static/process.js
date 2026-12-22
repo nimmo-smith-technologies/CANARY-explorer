@@ -129,7 +129,7 @@ async function processHandOver() {
     const worker = async () => {
       while (next < n) {
         const i = next++;
-        const r = await fetch("/api/preview/frame.tiff?run=" + encodeURIComponent(run.name) + "&index=" + (run.start + i), { cache: "no-store" });
+        const r = await fetch("api/preview/frame.tiff?run=" + encodeURIComponent(run.name) + "&index=" + (run.start + i), { cache: "no-store" });
         if (!r.ok) throw new Error("frame " + (run.start + i + 1) + " could not be read");
         files[i] = new File([await r.blob()], r.headers.get("X-Frame-Name") || "frame_" + i + ".tiff", { type: "image/tiff" });
         status.textContent = "Reading frames: " + (++done) + " of " + n;
@@ -170,10 +170,10 @@ async function loadProcess() {
   processLoaded = true;
   let info = { available: false };
   try {
-    info = await (await fetch("/api/process")).json();
+    info = await (await fetch("api/process")).json();
   } catch (exc) { /* shown as not available */ }
   if (info.available) {
-    $("process-frame").src = "/process/?embed=1";
+    $("process-frame").src = "process/?embed=1";
     $("process-frame").hidden = false;
     processRunBar();
   } else {
@@ -184,7 +184,7 @@ async function loadProcess() {
 // without a pyopia-web build the tab is not offered at all (and the row of tabs with it, as Explore is then the only one)
 (async () => {
   try {
-    const info = await (await fetch("/api/process")).json();
+    const info = await (await fetch("api/process")).json();
     if (info.available) return;
   } catch (exc) { /* treated as not available */ }
   document.querySelector("nav.tabs").style.display = "none";

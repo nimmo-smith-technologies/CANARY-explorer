@@ -57,7 +57,19 @@ const text = (page, sel) => page.locator(sel).innerText();
   await page.waitForFunction(() => /Added [\d,]+ frames?/.test(document.getElementById("data-status").textContent), null, { timeout: 60000 });
   const p2 = await planes();
   ok(p2[0] === 200 && p2[2], "offline: the zip is added again and a plane is reconstructed");
-  ok(await page.locator("#tab-process").count() === 0, "there is no Process tab");
+
+  // the Process tab: the same page as the desktop edition's, with the run's frames handed to pyopia-web
+  ok(await page.locator("#tab-process").count() === 1, "there is a Process tab");
+  await page.click("#tab-process");
+  await page.waitForFunction(() => !document.getElementById("process-frame").hidden, null, { timeout: 20000 });
+  await page.waitForFunction(() => !document.getElementById("process-run").hidden, null, { timeout: 20000 });
+  await page.click("#process-run-use");
+  const frame = page.frameLocator("#process-frame");
+  await page.waitForFunction(() => /frames handed over/.test(document.getElementById("process-run-status").textContent), null, { timeout: 60000 });
+  await frame.locator("#localinfo").filter({ hasText: /frames? \(/ }).waitFor({ timeout: 180000 });
+  const info = await frame.locator("#localinfo").innerText();
+  ok(/frames? \([\d.]+ MB\) from \d+ files/.test(info), "Process: the run's frames reach pyopia-web: " + info.slice(0, 90));
+  await page.click("#tab-explore");
 
   await page.click("#refresh-download");
   await page.waitForFunction(() => /Connect to the network/.test(document.getElementById("offline-status").textContent), null, { timeout: 10000 });

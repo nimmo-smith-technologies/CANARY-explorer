@@ -4,7 +4,7 @@
 // The web edition's engine: Pyodide with numpy and scipy, running the same Python as the local server (service.py, reconstruct.py, png.py and the
 // shared api.py) over a virtual file system, answering the viewer's /api calls (see webshim.js). Runs are also kept in IndexedDB between starts.
 // Messages in: {id, op: "get" | "files" | "zip" | "remove" | "list" | "clear", ...}; out: {id, ...} replies, and {type: "status" | "ready" | "error"}.
-import { loadPyodide } from "./pyodide/pyodide.mjs";
+import { loadPyodide } from "./process/pyodide/pyodide.mjs";
 
 const MAX_FRAMES = 300;                // tentative: frames held at once (0.9 MB each); to be set after measuring on phones
 const PY_FILES = ["canary_explorer/__init__.py", "canary_explorer/web/__init__.py", "canary_explorer/web/api.py", "canary_explorer/web/png.py",
@@ -121,7 +121,7 @@ def list_runs():
 
 async function boot() {
   say("Loading the engine (Python, numpy, scipy)…");
-  py = await loadPyodide({ indexURL: new URL("./pyodide/", self.location.href).href });
+  py = await loadPyodide({ indexURL: new URL("./process/pyodide/", self.location.href).href });
   await py.loadPackage(["numpy", "scipy"]);
   say("Loading the viewer's code…");
   for (const f of PY_FILES) {
