@@ -50,38 +50,87 @@ function processSettings() {
 }
 
 // The run shown on the Explore tab can be handed over: its frames are fetched as the instrument wrote them (names and all: PyOPIA reads the recording time from the image) and given to pyopia-web as if chosen
-// there (the first PROCESS_MAX_FILES of them; the range to process is set in pyopia-web).
+// there. The whole run goes unless a first and a last frame are marked on the Explore tab; at most PROCESS_MAX_FILES go, from the first.
 const PROCESS_MAX_FILES = 200;
 let processHanding = false;
+let processMarks = { run: "", start: null, end: null };       // the marked frames of one run (0-based, both included)
 
 function processRun() {
   const v = $("src") ? $("src").value : "";
   if (!v.startsWith("run:")) return null;
-  return { name: v.slice(4), frames: Number($("frame").max) + 1 || 0 };
+  const name = v.slice(4), frames = Number($("frame").max) + 1 || 0;
+  if (processMarks.run !== name) processMarks = { run: name, start: null, end: null };
+  const start = processMarks.start === null ? 0 : Math.min(processMarks.start, frames - 1);
+  const end = processMarks.end === null ? frames - 1 : Math.min(processMarks.end, frames - 1);
+  return { name, frames, start, end: Math.max(start, end), marked: processMarks.start !== null || processMarks.end !== null };
+}
+
+// "from here" and "to here" beside the frame slider of the Explore tab mark the first and last frames to process; the number of frames is shown and "all" clears the marks
+function processMarkUi() {
+  const group = document.createElement("div");
+  group.className = "row";
+  group.id = "marks";
+  group.innerHTML = '<span class="muted">Process</span>'
+    + '<button type="button" id="mark-start" class="secondary" title="Process from the frame shown">from here</button>'
+    + '<button type="button" id="mark-end" class="secondary" title="Process up to the frame shown">to here</button>'
+    + '<span id="mark-range" class="muted" role="status"></span>'
+    + '<button type="button" id="mark-clear" class="secondary" title="Process the whole run" hidden>all</button>';
+  const anchor = $("framebox");
+  if (!anchor) return;
+  anchor.parentElement.insertAdjacentElement("afterend", group);          // a line of its own below the image source
+  if ($("viewbox") && $("bgbox")) $("bgbox").parentElement.insertBefore($("viewbox"), $("bgbox"));     // raw and preview at the start of the background line
+  const here = () => Number($("frame").value) || 0;
+  $("mark-start").onclick = () => {
+    processRun();
+    processMarks.start = here();
+    if (processMarks.end !== null && processMarks.end < processMarks.start) processMarks.end = null;
+    processMarksShow();
+  };
+  $("mark-end").onclick = () => {
+    processRun();
+    processMarks.end = here();
+    if (processMarks.start !== null && processMarks.start > processMarks.end) processMarks.start = null;
+    processMarksShow();
+  };
+  $("mark-clear").onclick = () => { processMarks = { run: processMarks.run, start: null, end: null }; processMarksShow(); };
+  processMarksShow();
+}
+
+function processMarksShow() {
+  const run = processRun(), group = $("marks");
+  if (!group) return;
+  const hide = !run || run.frames < 2;
+  group.style.display = hide ? "none" : "";
+  if (hide) return;
+  $("mark-range").textContent = run.marked ? "frames " + (run.start + 1).toLocaleString() + " to " + (run.end + 1).toLocaleString()
+    + " (" + (run.end - run.start + 1).toLocaleString() + ")" : "all " + run.frames.toLocaleString() + " frames";
+  $("mark-clear").hidden = !run.marked;
+  processRunBar();
 }
 
 function processRunBar() {
   const run = processRun(), bar = $("process-run");
   bar.hidden = !run || !run.frames || $("process-frame").hidden;
   if (bar.hidden) return;
-  const n = Math.min(run.frames, PROCESS_MAX_FILES);
-  $("process-run-text").textContent = "Run " + run.name + ", " + run.frames.toLocaleString() + " frames";
-  $("process-run-use").textContent = run.frames > n ? "Process the first " + n + " frames" : "Process this run";
+  const total = run.end - run.start + 1, n = Math.min(total, PROCESS_MAX_FILES);
+  $("process-run-text").textContent = "Run " + run.name + ", " + (run.marked ? "frames " + (run.start + 1).toLocaleString() + " to " + (run.end + 1).toLocaleString()
+    + " of " + run.frames.toLocaleString() : run.frames.toLocaleString() + " frames");
+  $("process-run-use").textContent = total > n ? "Process the first " + n + " frames" : run.marked ? "Process " + n + " frames" : "Process this run";
 }
 
 async function processHandOver() {
   const run = processRun();
   if (!run || processHanding) return;
   processHanding = true;
-  const status = $("process-run-status"), n = Math.min(run.frames, PROCESS_MAX_FILES), files = new Array(n);
+  const status = $("process-run-status"), n = Math.min(run.end - run.start + 1, PROCESS_MAX_FILES), files = new Array(n);
   $("process-run-use").disabled = true;
   try {
     let next = 0, done = 0;
     const worker = async () => {
       while (next < n) {
         const i = next++;
-        const r = await fetch("/api/preview/frame.tiff?run=" + encodeURIComponent(run.name) + "&index=" + i, { cache: "no-store" });
-        if (!r.ok) throw new Error("frame " + (i + 1) + " could not be read");
+        const r = await fetch("/api/preview/frame.tiff?run=" + encodeURIComponent(run.name) + "&index=" + (run.start + i), { cache: "no-store" });
+        if (!r.ok) throw new Error("frame " + (run.start + i + 1) + " could not be read");
         files[i] = new File([await r.blob()], r.headers.get("X-Frame-Name") || "frame_" + i + ".tiff", { type: "image/tiff" });
         status.textContent = "Reading frames: " + (++done) + " of " + n;
       }
@@ -98,7 +147,10 @@ async function processHandOver() {
   }
 }
 $("process-run-use").onclick = processHandOver;
-if ($("src")) $("src").addEventListener("change", processRunBar);
+if ($("src")) $("src").addEventListener("change", processMarksShow);
+processMarkUi();
+// the number of frames of a run is known once it has loaded
+setInterval(processMarksShow, 1000);
 
 window.addEventListener("message", (e) => {
   if (e.origin !== location.origin || e.source !== $("process-frame").contentWindow || !e.data) return;
