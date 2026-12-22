@@ -8,9 +8,9 @@
     "release": "20261201"
   },
   "process": {
-    "comment": "pyopia-web release v0.1.1 (tag on 8f139ed), pyopia-nst 2.20.0.6; sha256 as in the release's SHA256SUMS and computed on the download",
-    "url": "https://github.com/nimmo-smith-technologies/pyopia-web/releases/download/v0.1.1/pyopia-web-0.1.1.zip",
-    "sha256": "9d0c38f9d9cc353496c8e00799cbfd9d8b4bc2a70c17c713f135934cf71f5ebd"
+    "comment": "pyopia-web release v0.2.0 (tag on 1410b1f), pyopia-nst 2.20.0.7; sha256 as in the release's SHA256SUMS and computed on the download",
+    "url": "https://github.com/nimmo-smith-technologies/pyopia-web/releases/download/v0.2.0/pyopia-web-0.2.0.zip",
+    "sha256": "f37042c7e2b7b59d9e07e94fb5afbe7fb27f00933abfe1f2b97c3c74b26f7d64"
   },
   "targets": {
     "linux-x86_64": {

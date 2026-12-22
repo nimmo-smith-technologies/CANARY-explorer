@@ -98,7 +98,7 @@ licence files stay), except that `profiles/` is replaced by an index that locks 
 instrument profile (hologram settings, and the file-name pattern of the instrument's frames). The server serves the folder at `/process/`
 (read-only, no links, nothing outside the folder) and the tab shows it in a frame, loaded the first time the tab is opened.
 
-The pinned release is pyopia-web v0.1.1 (pyopia-nst 2.20.0.6): its zip and sha256 are in `tools/release-inputs.json` under `process`, checked like
+The pinned release is pyopia-web v0.2.0 (pyopia-nst 2.20.0.7): its zip and sha256 are in `tools/release-inputs.json` under `process`, checked like
 the other inputs; the web edition takes its Pyodide runtime from it. `--process` takes a zip or build folder to include in a release. SOURCE.txt in the release
 names the pyopia-web tag and says where its licences are (`process/LICENSE`, `process/THIRD_PARTY_LICENSES.md`). A release built without a
 pyopia-web build still works; the Process tab then says it is not part of the copy.
