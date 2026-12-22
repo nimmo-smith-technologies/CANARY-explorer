@@ -378,6 +378,15 @@ class Service:
             out.update(index=i, name=names[i])
         return out
 
+    def frame_file(self, run, index):
+        """(name, bytes) of frame `index` (0-based) of a run as the instrument wrote it, for handing the frames to another tool."""
+        names = self._frame_names(run)
+        i = int(index)
+        if not 0 <= i < len(names):
+            raise ValueError("frame {} is not in {} ({} frames)".format(i, run, len(names)))
+        with open(self._frame_path(run, names[i]), "rb") as f:
+            return names[i], f.read()
+
     # -- sources ------------------------------------------------------------------------------------------------
     def _frame_names(self, run):
         if self.root is None or not valid_run(run) or (self.only and run != self.only):

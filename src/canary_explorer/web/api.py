@@ -40,6 +40,9 @@ def get(service, path, q, local=None):
             return _json(200, service.info())
         if path == "/api/preview/frame":
             return _json(200, service.frame_info(q.get("run", ""), q.get("index")))
+        if path == "/api/preview/frame.tiff":
+            name, data = service.frame_file(q.get("run", ""), q.get("index", ""))
+            return 200, data, "image/tiff", [("X-Frame-Name", name)]
         if path == "/api/preview/plane.png":
             body, d = service.render(q)
             return 200, body, "image/png", [

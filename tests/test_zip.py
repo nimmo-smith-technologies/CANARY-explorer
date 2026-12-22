@@ -169,6 +169,19 @@ class ZipTests(unittest.TestCase):
         self.assertIsNone(s.zips)
         self.assertEqual(tmp_zip._handles, {})
 
+    def test_a_frame_is_handed_over_as_the_instrument_wrote_it_from_a_zip_or_a_folder(self):
+        from canary_explorer.web import api
+        s = self.service()
+        name, data = s.frame_file("20260101T000000", 1)
+        self.assertEqual(name, "frame_20260101T000001_000ms_000001.tiff")
+        self.assertEqual(data[:4], b"II*\x00")
+        code, body, ctype, headers = api.get(s, "/api/preview/frame.tiff", {"run": "20260101T000000", "index": "1"})
+        self.assertEqual((code, body, ctype, headers), (200, data, "image/tiff", [("X-Frame-Name", name)]))
+        self.assertEqual(api.get(s, "/api/preview/frame.tiff", {"run": "20260101T000000", "index": "9"})[0], 400)
+        helpers.make_run(self.root, "loose", 2)
+        s.set_folder(os.path.join(self.root, "loose"))
+        self.assertEqual(s.frame_file("loose", 0)[1][:4], b"II*\x00")
+
     def test_the_dialog_started_from_a_zip_file_lists_its_folder(self):
         self.assertEqual(list_folders(self.zip)["path"], self.root)
 
