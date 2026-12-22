@@ -173,11 +173,14 @@ def package_version():
 
 
 def add_process(top, source, inputs, cache):
-    """The pyopia-web build in top/process, locked to holograms (tools/prepare_process.py), from `source` (a release zip or a build folder); none
-    when no source is given, which is the default for now: the release then has no Process tab. The pyopia-web release pinned in the inputs is not
-    used here."""
-    if source is None:
+    """The pyopia-web build in top/process, locked to holograms (tools/prepare_process.py). `source` is a release zip or a build folder, or None for
+    the pyopia-web release pinned in the inputs (downloaded and checked against its sha256), or False for none, which leaves the Process tab out."""
+    if source is False:
         return None
+    if source is None:
+        if not inputs.get("process"):
+            return None
+        source = fetch(inputs["process"], cache)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import prepare_process
     return prepare_process.prepare(source, top / "process")
@@ -195,7 +198,7 @@ def process_source(web):
 
 
 def assemble(target, out, cache, inputs=None, process=None):
-    """The release folder for `target` in `out`; returns its path. `process` is a pyopia-web build to include (see add_process)."""
+    """The release folder for `target` in `out`; returns its path. `process` is a pyopia-web build to include, by default the pinned one (see add_process)."""
     inputs = inputs or load_inputs()
     spec = inputs["targets"][target]
     system = target.split("-")[0]
@@ -303,7 +306,8 @@ def main(argv=None):
     ap.add_argument("--target", default=host_target(), help="default: this system ({})".format(host_target()))
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where the release is built (default: dist/)")
     ap.add_argument("--cache", default=str(ROOT / "dist" / "downloads"), help="where downloaded inputs are kept")
-    ap.add_argument("--process", help="a pyopia-web release zip or build folder to include for the Process tab (default: none; the Process tab is left out for now)")
+    ap.add_argument("--process", help="a pyopia-web release zip or build folder to include for the Process tab (default: the release pinned in the inputs)")
+    ap.add_argument("--no-process", action="store_true", help="leave the Process tab out")
     ap.add_argument("--no-check", action="store_true", help="do not run the finished release")
     ap.add_argument("--check-only", metavar="DIR", help="only run the unpacked release in DIR (the folder that holds runtime/ and app/) for this system, as the check at the end of a build does")
     args = ap.parse_args(argv)
@@ -314,7 +318,7 @@ def main(argv=None):
     if args.target not in inputs["targets"]:
         raise SystemExit("build_release: no inputs for {}; choose one of {}".format(args.target, ", ".join(inputs["targets"])))
     out = Path(args.out)
-    top = assemble(args.target, out, args.cache, inputs, args.process)
+    top = assemble(args.target, out, args.cache, inputs, False if args.no_process else args.process)
     system = args.target.split("-")[0]
     if not args.no_check and args.target == host_target():
         check(top, system)

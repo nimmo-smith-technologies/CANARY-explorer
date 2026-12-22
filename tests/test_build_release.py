@@ -6,9 +6,11 @@ import io
 import os
 import re
 import stat
+import sys
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -171,6 +173,23 @@ class SourceTextTests(unittest.TestCase):
         self.assertIn("tag v0.1.0 of https://github.com/nimmo-smith-technologies/pyopia-web", text)
         self.assertIn("process/THIRD_PARTY_LICENSES.md", text)
         self.assertNotIn("tag v", br.process_source({"pyopia_web": "6928a12-dirty"}))     # a trial build has no tag to name
+
+
+class AddProcessTests(unittest.TestCase):
+    def test_the_pinned_release_is_the_default_and_false_leaves_the_tab_out(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import prepare_process
+        calls = []
+        pin = {"url": "https://example.invalid/p.zip", "sha256": "0" * 64}
+        with mock.patch.object(br, "fetch", side_effect=lambda entry, cache: calls.append(entry) or "p.zip"), \
+                mock.patch.object(prepare_process, "prepare", side_effect=lambda src, dest: {"src": src, "dest": str(dest)}):
+            self.assertIsNone(br.add_process(Path("t"), False, {"process": pin}, "c"))
+            self.assertEqual(calls, [])
+            self.assertEqual(br.add_process(Path("t"), None, {"process": pin}, "c"), {"src": "p.zip", "dest": str(Path("t") / "process")})
+            self.assertEqual(calls, [pin])
+            self.assertEqual(br.add_process(Path("t"), "mine.zip", {"process": pin}, "c")["src"], "mine.zip")
+            self.assertEqual(len(calls), 1)
+            self.assertIsNone(br.add_process(Path("t"), None, {}, "c"))          # nothing pinned, nothing to include
 
 
 class PinnedInputTests(unittest.TestCase):
